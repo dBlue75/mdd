@@ -1,0 +1,32 @@
+node_modules
+npm-debug.log
+.git
+.gitignore
+.DS_Store
+.vscode
+.env
+.env.local
+.env.*.local
+dist
+build
+coverage
+.next
+.turbo
+*.log
+tmp
+temp
+.cache
+.turbopack
+*.sqlite
+*.db
+
+# Exclude frontend from backend Docker build context
+frontend
+
+# Exclude large data directories not needed in backend image
+data/MMDD Legal Docs
+
+# Exclude non-essential project files
+architecture
+code
+*.md

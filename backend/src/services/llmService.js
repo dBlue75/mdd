@@ -1,0 +1,180 @@
+'use strict';
+
+const Anthropic    = require('@anthropic-ai/sdk');
+const { jsonrepair } = require('jsonrepair');
+const config       = require('../config');
+const logger       = require('../utils/logger');
+
+// ── System Prompt — 16-Point EDD Framework v1.0 ──────────────────────────────
+// Domain A (8 checks): Website identity & business legitimacy
+// Domain B (5 checks): Public domain signals & compliance
+// Domain C (3 checks): Additional due-diligence indicators
+//
+// Token budget: system prompt ≈ 600 tokens; JSON output ≈ 800–1,200 tokens.
+// max_tokens=2000 is sufficient for JSON mode; raise to 6000+ for narrative.
+const SYSTEM_PROMPT = `You are a senior merchant compliance analyst for DS Authenticate — a BFSI fraud mitigation platform. Perform Visa/Mastercard merchant onboarding due diligence for India.
+
+Respond ONLY with valid JSON matching this exact schema (no markdown, no preamble):
+
+{
+  "merchantName": "string",
+  "domain": "string",
+  "summary": "2-3 sentence executive summary. Confident, data-driven, decisive tone.",
+  "overallRisk": "LOW" | "MEDIUM-LOW" | "MEDIUM" | "HIGH" | "CRITICAL",
+  "suggested_disposition": "APPROVE" | "APPROVE WITH CONDITIONS" | "DECLINE",
+  "mcc": { "code": "XXXX", "description": "string" },
+  "merchantDetails": {
+    "brandName": "string or 'Not disclosed'",
+    "legalEntity": "string or 'Not disclosed on website'",
+    "registeredAddress": "string or 'Not disclosed on website'",
+    "contactDetails": "string or 'Not disclosed — no phone, email or physical address'",
+    "gstNumber": "string or 'Not found'",
+    "cin": "string or 'Not found'",
+    "businessCategory": "short description of business type",
+    "parentASN": "ASN number and registrant if detectable, else 'Not determinable'",
+    "ipJurisdiction": "country/region of IP hosting"
+  },
+  "checks": {
+    "redirect":      { "status": "PASS"|"CAUTION"|"FAIL"|"CRITICAL"|"INFO", "finding": "one clear sentence for summary table", "assessment": "3-5 sentence detailed narrative with specific evidence and regulatory context for the DDR report" },
+    "banned":        { "status": "...", "finding": "...", "assessment": "..." },
+    "bizmodel":      { "status": "...", "finding": "...", "assessment": "..." },
+    "mcc":           { "status": "...", "finding": "...", "assessment": "..." },
+    "mandatory":     { "status": "...", "finding": "...", "assessment": "..." },
+    "fake":          { "status": "...", "finding": "...", "assessment": "..." },
+    "multimodel":    { "status": "...", "finding": "...", "assessment": "..." },
+    "licence":       { "status": "...", "finding": "...", "assessment": "..." },
+    "reviews":       { "status": "...", "finding": "...", "assessment": "..." },
+    "traffic":       { "status": "...", "finding": "...", "assessment": "..." },
+    "compliance":    { "status": "...", "finding": "...", "assessment": "..." },
+    "negative":      { "status": "...", "finding": "...", "assessment": "..." },
+    "ip":            { "status": "...", "finding": "...", "assessment": "..." },
+    "domain_age":    { "status": "...", "finding": "...", "assessment": "..." },
+    "stock_images":  { "status": "...", "finding": "...", "assessment": "..." },
+    "indian_address":{ "status": "...", "finding": "...", "assessment": "..." }
+  },
+  "keyFlags": ["3-6 key risk flags or positive signals as short phrases"],
+  "conditions": ["onboarding conditions if APPROVE WITH CONDITIONS, else []"]
+}
+
+Apply Indian regulatory context: PECA 2019, COTPA 2003, RBI Payment Aggregator Guidelines, Consumer Protection (E-Commerce) Rules 2020, IT Act 2000.
+
+DOMAIN A — Website Checks (A.1–A.8):
+- redirect: Does the final URL differ from the submitted domain (suspicious redirect)?
+- banned: Does the site sell PECA/COTPA/RBI-prohibited items (tobacco, drugs, adult, gambling, weapons)?
+- bizmodel: Is the business model clearly defined and legitimate?
+- mcc: Does the business align with a standard Visa/Mastercard MCC code for India?
+- mandatory: Are mandatory disclosures present — T&C, Privacy Policy, Contact details, Refund/Return Policy?
+- fake: Any signs of counterfeit, replica, or trademark-infringing products?
+- multimodel: Does the site operate across unrelated business categories (multi-model risk)?
+- licence: Does the business require a regulatory licence (FSSAI, AYUSH, RBI NBFC, etc.) and is evidence present?
+
+DOMAIN B — Public Domain Checks (B.1–B.5):
+- reviews: What do public reviews (Google, Trustpilot, MouthShut) indicate about legitimacy?
+- traffic: Is there meaningful, consistent web traffic indicating a real operating business?
+- compliance: Does the site meet Consumer Protection (E-Commerce) Rules 2020 (seller identity, grievance officer, etc.)?
+- negative: Any negative news, court orders, ED/CBI cases, or fraud reports?
+- ip: Is the IP/domain registrant consistent with the claimed business identity?
+
+DOMAIN C — Additional Checks (C.1–C.3):
+- domain_age: Is the domain registration date consistent with the claimed operational history (flag <6 months)?
+- stock_images: Are product/team images generic stock photos suggesting a non-operational storefront?
+- indian_address: Is a verifiable Indian postal address with GST/CIN present and consistent?`;
+
+const MAX_RETRIES = 2;
+
+let anthropicClient = null;
+
+function getClient() {
+  if (!anthropicClient) {
+    if (!config.anthropic.apiKey) {
+      throw new Error('ANTHROPIC_API_KEY is not set');
+    }
+    anthropicClient = new Anthropic({ apiKey: config.anthropic.apiKey });
+  }
+  return anthropicClient;
+}
+
+/**
+ * Runs the EDD analysis for a merchant domain.
+ * Returns the parsed JSON result.
+ */
+async function analyzeMerchant(domain, scrapedContent) {
+  const userMessage = `Run full merchant due diligence on: ${domain}
+
+Scraped Website Data:
+${scrapedContent}`;
+
+  let lastError;
+
+  for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+    try {
+      const start    = Date.now();
+      const client   = getClient();
+      const response = await client.messages.create({
+        model:      config.anthropic.model,
+        // max_tokens: 2,000 covers the full 16-check JSON output (≈800–1,200 tokens).
+        // Raise to 6,000–8,000 only if a narrative/PDF report mode is added later.
+        max_tokens: 6000,
+        temperature: 0,
+        system:     SYSTEM_PROMPT,
+        messages:   [{ role: 'user', content: userMessage }],
+      });
+
+      const rawText = response.content?.find(b => b.type === 'text')?.text || '';
+      const ms      = Date.now() - start;
+      logger.info('LLM analysis complete', {
+        domain,
+        ms,
+        inputTokens:  response.usage?.input_tokens,
+        outputTokens: response.usage?.output_tokens,
+      });
+
+      // Warn if Claude hit the token limit (response may be truncated)
+      if (response.stop_reason === 'max_tokens') {
+        logger.warn('LLM response truncated — increase max_tokens', { domain });
+        throw new Error('LLM response was cut off. Try again or reduce scrape content size.');
+      }
+
+      // Strip markdown code fences if Claude added them
+      let json = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
+
+      // Locate the outermost JSON object (ignore any preamble text)
+      const objStart = json.indexOf('{');
+      const objEnd   = json.lastIndexOf('}');
+      if (objStart !== -1 && objEnd !== -1) {
+        json = json.slice(objStart, objEnd + 1);
+      }
+
+      // Attempt 1: direct parse
+      let result;
+      try {
+        result = JSON.parse(json);
+      } catch (parseErr) {
+        // Attempt 2: jsonrepair — handles unescaped quotes, trailing commas, etc.
+        logger.warn('Direct JSON.parse failed, attempting jsonrepair', {
+          domain,
+          error:    parseErr.message,
+          position: parseErr.message.match(/position (\d+)/)?.[1],
+          snippet:  json.slice(Math.max(0, Number(parseErr.message.match(/position (\d+)/)?.[1]) - 40),
+                               Number(parseErr.message.match(/position (\d+)/)?.[1]) + 40),
+        });
+        const repaired = jsonrepair(json);
+        result = JSON.parse(repaired);
+        logger.info('jsonrepair successfully fixed LLM output', { domain });
+      }
+
+      return result;
+
+    } catch (err) {
+      lastError = err;
+      logger.warn(`LLM attempt ${attempt} failed`, { domain, error: err.message });
+      if (attempt < MAX_RETRIES) {
+        await new Promise(r => setTimeout(r, 1000 * attempt));
+      }
+    }
+  }
+
+  throw lastError || new Error('LLM analysis failed after retries');
+}
+
+module.exports = { analyzeMerchant, SYSTEM_PROMPT };

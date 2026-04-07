@@ -1,0 +1,93 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#028090'}}}%%
+
+erDiagram
+    %% ──────────────────────────────────────────
+    %% DS Authenticate — Database Schema (ERD)
+    %% PRD v2.1 · Multi-tenant with org_id RLS
+    %% ──────────────────────────────────────────
+
+    organisations {
+        uuid id PK
+        string name
+        string contact_email
+        string plan_tier "starter | professional | enterprise"
+        string logo_url "nullable — white-label (enterprise)"
+        string primary_colour "nullable — white-label (enterprise)"
+        timestamp created_at
+    }
+
+    users {
+        uuid id PK
+        string email UK
+        string hashed_password
+        string role "analyst | compliance_manager | admin"
+        uuid org_id FK
+        boolean is_active
+        timestamp created_at
+    }
+
+    cases {
+        uuid id PK
+        uuid org_id FK "RLS enforced"
+        uuid user_id FK
+        string merchant_url
+        string merchant_name
+        string domain
+        string overall_risk "LOW | MEDIUM-LOW | MEDIUM | HIGH | CRITICAL"
+        string suggested_disposition "APPROVE | APPROVE WITH CONDITIONS | DECLINE"
+        string mcc_code
+        string mcc_description
+        jsonb full_result_json "16-check JSON output"
+        string pdf_url "signed URL — permanent"
+        string status "pending_review | approved | declined | approved_with_conditions"
+        text analyst_notes "nullable"
+        string ai_suggested_disposition "immutable after save"
+        string final_decision "nullable — set by analyst"
+        string override_reason "nullable — from predefined list"
+        text override_justification "nullable — min 20 chars"
+        integer input_tokens
+        integer output_tokens
+        integer cached_tokens
+        decimal estimated_cost_usd
+        text[] docs_referenced "legal doc IDs used"
+        timestamp created_at
+    }
+
+    mcc_codes {
+        uuid id PK
+        string code "4-digit MCC"
+        string description
+        string category
+        string risk_flag "standard | restricted | prohibited"
+        text[] business_domains "maps to legal_documents"
+    }
+
+    legal_documents {
+        uuid id PK
+        string doc_id UK "e.g. COTPA_2003"
+        string title
+        integer year
+        string category "14 categories"
+        text[] relevant_checks "e.g. A.2, B.3"
+        text[] business_domains "e.g. tobacco, gambling"
+        string file_path "/data/legal_docs_text/..."
+        boolean is_active
+    }
+
+    audit_log {
+        uuid id PK
+        uuid user_id FK
+        string action_type "check_run | decision_set | override | annotation | user_created"
+        uuid entity_id "case_id or user_id"
+        jsonb metadata_json
+        timestamp timestamp
+    }
+
+    %% ── Relationships ──
+    organisations ||--o{ users : "has many"
+    organisations ||--o{ cases : "has many (RLS)"
+    users ||--o{ cases : "submitted by"
+    users ||--o{ audit_log : "performed by"
+    cases ||--o{ audit_log : "actions on"
+    mcc_codes ||--o{ cases : "classified as"
+    legal_documents ||--o{ cases : "referenced in"

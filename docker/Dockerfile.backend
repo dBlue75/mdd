@@ -1,0 +1,53 @@
+# DS Authenticate Backend — Dockerfile
+# Multi-stage build for optimised production image
+
+# Stage 1: Builder
+FROM node:20-alpine AS builder
+
+WORKDIR /app
+
+# Copy package files (lock file optional — allows first-run without it)
+COPY backend/package.json ./
+COPY backend/package-lock.json* ./
+
+# Install dependencies
+RUN npm install --only=production --no-audit && \
+    npm cache clean --force
+
+# Stage 2: Runtime
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Install dumb-init (PID 1 handler for proper signal handling)
+RUN apk add --no-cache dumb-init
+
+# Create non-root user for security
+RUN addgroup -g 1001 -S nodejs && \
+    adduser -S nodejs -u 1001
+
+# Copy production node_modules from builder
+COPY --from=builder --chown=nodejs:nodejs /app/node_modules ./node_modules
+
+# Copy application code
+COPY --chown=nodejs:nodejs backend/src ./src
+COPY --chown=nodejs:nodejs backend/.env.example ./.env.example
+COPY --chown=nodejs:nodejs backend/package.json ./package.json
+
+# Set environment variables (can be overridden at runtime)
+ENV NODE_ENV=production \
+    NODE_OPTIONS="--max-old-space-size=512"
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+    CMD node -e "require('http').get('http://localhost:5000/health', (r) => {if (r.statusCode !== 200) throw new Error(r.statusCode)})"
+
+# Use non-root user
+USER nodejs
+
+# Expose port
+EXPOSE 5000
+
+# Run with dumb-init to handle signals properly
+ENTRYPOINT ["dumb-init", "--"]
+CMD ["node", "src/server.js"]

@@ -1,0 +1,100 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#028090', 'actorBkg': '#028090', 'actorTextColor': '#ffffff', 'actorLineColor': '#026670', 'signalColor': '#333', 'noteBkgColor': '#F5F5F5', 'noteTextColor': '#333'}}}%%
+
+sequenceDiagram
+    %% ──────────────────────────────────────────────────────
+    %% DS Authenticate — Report Generation Data Flow
+    %% PRD v2.1 · Two-mode architecture (JSON + Narrative)
+    %% ──────────────────────────────────────────────────────
+
+    participant U as 👤 Analyst<br/>(Browser)
+    participant FE as 🖥️ React Frontend<br/>(Vercel)
+    participant API as 🔐 Backend API<br/>(Node.js/Express)
+    participant Q as ⚙️ BullMQ<br/>(Redis)
+    participant S as 🌐 Web Scraper<br/>(axios+Cheerio)
+    participant MCC as 📊 MCC Lookup<br/>(PostgreSQL)
+    participant DS as 📁 Document Selector<br/>(PostgreSQL + .txt)
+    participant LLM as 🧠 Claude Sonnet 4.6<br/>(Anthropic API)
+    participant DB as 🐘 PostgreSQL<br/>(Supabase)
+    participant PDF as 📄 Puppeteer<br/>(PDF Generator)
+    participant ST as ☁️ Storage<br/>(Supabase/S3)
+
+    Note over U,ST: PHASE 1 — Request Submission & Validation
+
+    U->>FE: Submit merchant URL
+    FE->>API: POST /api/check { url, org_id }
+    API->>API: Validate JWT + RBAC (Analyst role)
+    API->>DB: Check duplicate URL (same org)
+
+    alt URL previously checked
+        DB-->>API: Prior case found
+        API-->>FE: Show confirmation dialog
+        FE-->>U: "Last checked [date]. Run fresh check?"
+        U->>FE: Confirm re-check
+        FE->>API: POST /api/check { url, force: true }
+    end
+
+    API->>Q: Enqueue EDD job
+
+    Note over Q,LLM: PHASE 2 — Processing Pipeline
+
+    Q->>S: Step 1 — Scrape merchant URL
+    S->>S: Fetch page, extract clean HTML
+    S-->>Q: ~2,000 tokens of page content
+
+    Q->>MCC: Step 2 — MCC Lookup
+    MCC->>MCC: Match scraped content → top 3 MCCs
+    MCC-->>Q: [{ code, description, risk_flag }]
+
+    Q->>DS: Step 3 — Select legal documents
+    DS->>DS: Query: WHERE business_domains && {inferred}<br/>ORDER BY risk_weight DESC LIMIT 6
+    DS->>DS: Load .txt files (~6,000 tokens)
+    DS-->>Q: <legal_context> block assembled
+
+    Note over Q,LLM: PHASE 3 — LLM Call (JSON Mode)
+
+    Q->>LLM: POST /v1/messages (JSON Mode, max_tokens: 2,000)
+    Note right of LLM: [CACHED — $0.30/MTok]<br/>System prompt (16-point framework)<br/>+ <legal_context> block<br/>~8,500 tokens
+    Note right of LLM: [LIVE — $3.00/MTok]<br/><page_content> + MCC suggestions<br/>+ merchant URL<br/>~2,400 tokens
+    LLM-->>Q: Structured JSON result
+
+    Q->>Q: Validate JSON schema (16 checks)
+
+    alt JSON parse failure
+        Q->>LLM: Retry #1 (exponential backoff)
+        LLM-->>Q: JSON result (retry)
+    end
+
+    Note over Q,ST: PHASE 4 — Persist & Generate PDF
+
+    Q->>DB: Save case record + token usage
+    Note over DB: cases table: suggested_disposition,<br/>overall_risk, full_result_json,<br/>input_tokens, output_tokens,<br/>cached_tokens, estimated_cost_usd,<br/>docs_referenced[]
+
+    Q->>API: Return JSON result to waiting request
+    API-->>FE: { case_id, result_json, status: "pdf_pending" }
+    FE-->>U: Render DDR inline (16-point check matrix)
+
+    par Async PDF Generation
+        Q->>PDF: Trigger PDF generation
+        PDF->>LLM: POST /v1/messages (Narrative Mode, max_tokens: 5,000)
+        Note right of LLM: Same cached prompt + legal_context<br/>Master Prompt produces full 8-section DDR
+        LLM-->>PDF: Full narrative DDR text
+        PDF->>PDF: Render HTML → branded PDF<br/>(DS Authenticate template)
+        PDF->>ST: Upload PDF → signed URL
+        PDF->>DB: Update case: pdf_url = signed_url
+        ST-->>FE: WebSocket/poll → PDF ready
+        FE-->>U: "Download PDF" button appears
+    end
+
+    Note over U,ST: PHASE 5 — Analyst Action
+
+    U->>FE: Review DDR
+    U->>FE: Record Final Decision (APPROVE / CONDITIONS / DECLINE)
+
+    alt Override (differs from AI suggestion)
+        FE->>API: POST /api/case/:id/decision { final_decision, reason, justification }
+        API->>DB: Update case: final_decision, override_reason
+        API->>DB: Write audit_log entry
+    else Agrees with AI
+        FE->>API: POST /api/case/:id/decision { final_decision }
+        API->>DB: Update case: final_decision
+    end

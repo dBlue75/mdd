@@ -1,0 +1,84 @@
+'use strict';
+
+const express           = require('express');
+const { authenticate }  = require('../middleware/auth');
+const { requireRole }   = require('../middleware/rbac');
+const { auditLog }      = require('../middleware/audit');
+const { createUser }    = require('../services/authService');
+const { Users, Cases }  = require('../models');
+const db                = require('../config/database');
+
+const router = express.Router();
+router.use(authenticate, requireRole('manager'), auditLog);
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// GET /api/admin/users  — list all users in the org
+router.get('/users', async (req, res) => {
+  const users = await Users.listByOrg(req.user.orgId);
+  res.json({ users });
+});
+
+// POST /api/admin/users  — create a new user (admin only)
+router.post('/users', requireRole('admin'), async (req, res) => {
+  const { email, password, name, role } = req.body;
+  if (!email || !password) {
+    return res.status(400).json({ error: 'email and password are required' });
+  }
+  if (!['analyst', 'manager', 'admin'].includes(role)) {
+    return res.status(400).json({ error: 'Invalid role' });
+  }
+
+  const existing = await Users.findByEmail(email);
+  if (existing) return res.status(409).json({ error: 'Email already registered' });
+
+  const user = await createUser({
+    orgId:    req.user.orgId,
+    email,
+    password,
+    name,
+    role: role || 'analyst',
+  });
+
+  res.status(201).json({ user });
+});
+
+// DELETE /api/admin/users/:id  — deactivate user (admin only)
+router.delete('/users/:id', requireRole('admin'), async (req, res) => {
+  if (!UUID_RE.test(req.params.id)) {
+    return res.status(400).json({ error: 'Invalid ID format' });
+  }
+  if (req.params.id === req.user.userId) {
+    return res.status(400).json({ error: 'Cannot deactivate your own account' });
+  }
+
+  const ok = await Users.deactivate(req.params.id, req.user.orgId);
+  if (!ok) return res.status(404).json({ error: 'User not found' });
+
+  res.json({ message: 'User deactivated' });
+});
+
+// GET /api/admin/audit-log  — full audit log (admin only)
+router.get('/audit-log', requireRole('admin'), async (req, res) => {
+  const limit  = Math.min(parseInt(req.query.limit  || '50', 10), 200);
+  const offset = parseInt(req.query.offset || '0', 10);
+
+  const { rows } = await db.query(
+    `SELECT al.*, u.email as user_email
+     FROM audit_log al
+     LEFT JOIN users u ON u.id = al.user_id
+     WHERE al.org_id = $1
+     ORDER BY al.created_at DESC
+     LIMIT $2 OFFSET $3`,
+    [req.user.orgId, limit, offset]
+  );
+  res.json({ items: rows });
+});
+
+// GET /api/admin/dashboard  — stats for the org
+router.get('/dashboard', async (req, res) => {
+  const stats = await Cases.dashboardStats(req.user.orgId);
+  res.json({ stats });
+});
+
+module.exports = router;

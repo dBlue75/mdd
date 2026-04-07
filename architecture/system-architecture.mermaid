@@ -1,0 +1,90 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#028090', 'primaryTextColor': '#ffffff', 'primaryBorderColor': '#026670', 'lineColor': '#333333', 'secondaryColor': '#00A896', 'tertiaryColor': '#F5F5F5'}}}%%
+
+graph TB
+    %% ───────────────────────────────────────────────
+    %% DS Authenticate — Merchant EDD Platform
+    %% System Architecture (PRD v2.1 — March 2026)
+    %% ───────────────────────────────────────────────
+
+    subgraph CLIENT["🖥️ Client Layer — Vercel (CDN)"]
+        direction LR
+        FE["<b>React + Vite + React Router</b><br/>SPA with brand token system<br/>Teal #028090 · Mint #00A896"]
+        FE --- V1["URL Check View"]
+        FE --- V2["Case History"]
+        FE --- V3["Case Detail"]
+        FE --- V4["Dashboard"]
+        FE --- V5["Admin Panel"]
+    end
+
+    subgraph GATEWAY["🔐 API Gateway — Railway / Render"]
+        direction TB
+        API["<b>Node.js + Express</b><br/>RESTful API · JWT auth middleware"]
+        AUTH["<b>Supabase Auth</b><br/>Email/password · JWT sessions<br/>SAML-extensible for v2"]
+        RBAC["<b>RBAC Middleware</b><br/>Analyst · Compliance Manager · Admin<br/>org_id row-level isolation"]
+        API --> AUTH --> RBAC
+    end
+
+    subgraph PIPELINE["⚙️ Processing Pipeline"]
+        direction TB
+        QUEUE["<b>BullMQ</b><br/>Redis-backed job queue<br/>≤50 concurrent jobs"]
+        SCRAPER["<b>axios + Cheerio</b><br/>Page scraper + HTML cleaner<br/>~2,000 tokens extracted"]
+        MCC["<b>MCC Lookup API</b><br/>GET /api/mcc/lookup<br/>PostgreSQL mcc_codes table"]
+        DOCSELECTOR["<b>Document Selector</b><br/>Maps MCC + business domain<br/>→ top 6 legal docs (~6K tokens)"]
+        PROMPTASM["<b>Prompt Assembler</b><br/>JSON Mode (2K tokens) or<br/>Narrative Mode (5K/7K tokens)"]
+
+        QUEUE --> SCRAPER
+        SCRAPER --> MCC
+        MCC --> DOCSELECTOR
+        DOCSELECTOR --> PROMPTASM
+    end
+
+    subgraph AI["🧠 AI Engine — Anthropic"]
+        direction LR
+        LLM["<b>Claude Sonnet 4.6</b><br/>Temperature: 0<br/>Server-side only"]
+        CACHE["<b>Prompt Cache</b><br/>1-hour TTL<br/>System prompt + legal_context<br/>~8,500 tokens cached"]
+        LLM --- CACHE
+    end
+
+    subgraph OUTPUT["📄 Output Services"]
+        direction LR
+        VALIDATOR["<b>JSON Schema Validator</b><br/>16-check structure<br/>PASS/CAUTION/FAIL/CRITICAL FAIL/INFO"]
+        PDFGEN["<b>Puppeteer</b><br/>Server-side PDF generation<br/>DS Authenticate brand template<br/>White-label capable"]
+    end
+
+    subgraph DATA["💾 Data Layer"]
+        direction LR
+        PG[("🐘 <b>PostgreSQL</b><br/>Supabase managed<br/>users · orgs · cases<br/>mcc_codes · legal_docs<br/>audit_log")]
+        REDIS[("🔴 <b>Redis</b><br/>BullMQ job state<br/>Session cache")]
+        S3[("☁️ <b>Supabase Storage</b><br/>PDF files<br/>Signed URL access<br/>Permanent retention")]
+        LEGALDOCS[("📁 <b>Legal Docs</b><br/>74 .txt files<br/>/data/legal_docs_text/<br/>14 categories")]
+    end
+
+    %% ── Connections ──
+    CLIENT -->|"HTTPS + JWT"| GATEWAY
+    GATEWAY -->|"Enqueue job"| QUEUE
+    PROMPTASM -->|"POST /v1/messages"| LLM
+    LLM -->|"JSON result"| VALIDATOR
+    VALIDATOR -->|"Save case"| PG
+    VALIDATOR -->|"Async trigger"| PDFGEN
+    PDFGEN -->|"Narrative Mode call"| LLM
+    PDFGEN -->|"Store PDF"| S3
+    QUEUE ---|"Job state"| REDIS
+    DOCSELECTOR ---|"Load .txt"| LEGALDOCS
+    MCC ---|"Query"| PG
+    GATEWAY -->|"Read/Write"| PG
+    GATEWAY -->|"Return result + PDF URL"| CLIENT
+
+    %% ── Styling ──
+    classDef clientStyle fill:#028090,stroke:#026670,color:#fff
+    classDef gatewayStyle fill:#026670,stroke:#01484e,color:#fff
+    classDef pipelineStyle fill:#00A896,stroke:#008778,color:#fff
+    classDef aiStyle fill:#6B4C9A,stroke:#553A7A,color:#fff
+    classDef outputStyle fill:#E8871E,stroke:#C66E0A,color:#fff
+    classDef dataStyle fill:#2D3748,stroke:#1A202C,color:#fff
+
+    class CLIENT clientStyle
+    class GATEWAY gatewayStyle
+    class PIPELINE pipelineStyle
+    class AI aiStyle
+    class OUTPUT outputStyle
+    class DATA dataStyle

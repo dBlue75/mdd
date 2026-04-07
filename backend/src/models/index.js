@@ -1,0 +1,220 @@
+'use strict';
+
+const db = require('../config/database');
+
+// ── Users ─────────────────────────────────────────────────────────────────────
+
+const Users = {
+  async findByEmail(email) {
+    const { rows } = await db.query(
+      'SELECT * FROM users WHERE email = $1 AND is_active = TRUE LIMIT 1',
+      [email.toLowerCase()]
+    );
+    return rows[0] || null;
+  },
+
+  async findById(id) {
+    const { rows } = await db.query(
+      'SELECT id, org_id, email, name, role, is_active, created_at, last_login_at FROM users WHERE id = $1',
+      [id]
+    );
+    return rows[0] || null;
+  },
+
+  async create({ orgId, email, passwordHash, name, role = 'analyst' }) {
+    const { rows } = await db.query(
+      `INSERT INTO users (org_id, email, password_hash, name, role)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING id, org_id, email, name, role, is_active, created_at`,
+      [orgId, email.toLowerCase(), passwordHash, name, role]
+    );
+    return rows[0];
+  },
+
+  async updateLastLogin(id) {
+    await db.query('UPDATE users SET last_login_at = NOW() WHERE id = $1', [id]);
+  },
+
+  async listByOrg(orgId) {
+    const { rows } = await db.query(
+      'SELECT id, org_id, email, name, role, is_active, created_at, last_login_at FROM users WHERE org_id = $1 ORDER BY created_at',
+      [orgId]
+    );
+    return rows;
+  },
+
+  async deactivate(id, orgId) {
+    const { rowCount } = await db.query(
+      'UPDATE users SET is_active = FALSE WHERE id = $1 AND org_id = $2',
+      [id, orgId]
+    );
+    return rowCount > 0;
+  },
+};
+
+// ── Organisations ─────────────────────────────────────────────────────────────
+
+const Orgs = {
+  async findById(id) {
+    const { rows } = await db.query('SELECT * FROM organisations WHERE id = $1', [id]);
+    return rows[0] || null;
+  },
+
+  async create({ name, plan = 'standard' }) {
+    const { rows } = await db.query(
+      'INSERT INTO organisations (name, plan) VALUES ($1, $2) RETURNING *',
+      [name, plan]
+    );
+    return rows[0];
+  },
+};
+
+// ── Cases ─────────────────────────────────────────────────────────────────────
+
+const Cases = {
+  async create({ orgId, userId, domain }) {
+    const { rows } = await db.query(
+      `INSERT INTO cases (org_id, user_id, domain)
+       VALUES ($1, $2, $3)
+       RETURNING id, org_id, user_id, domain, status, created_at`,
+      [orgId, userId, domain]
+    );
+    return rows[0];
+  },
+
+  async findById(id, orgId) {
+    const { rows } = await db.query(
+      `SELECT c.*, u.email as user_email, u.name as user_name
+       FROM cases c
+       JOIN users u ON u.id = c.user_id
+       WHERE c.id = $1 AND c.org_id = $2`,
+      [id, orgId]
+    );
+    return rows[0] || null;
+  },
+
+  async list({ orgId, status, limit = 20, offset = 0, search }) {
+    const params = [orgId, limit, offset];
+    let where = 'WHERE c.org_id = $1';
+
+    if (status) {
+      params.push(status);
+      where += ` AND c.status = $${params.length}`;
+    }
+
+    if (search) {
+      params.push(`%${search.toLowerCase()}%`);
+      where += ` AND (LOWER(c.domain) LIKE $${params.length} OR LOWER(c.merchant_name) LIKE $${params.length})`;
+    }
+
+    const { rows } = await db.query(
+      `SELECT c.id, c.domain, c.merchant_name, c.overall_risk, c.trust_score,
+              c.recommendation, c.status, c.mcc_code, c.mcc_description,
+              c.created_at, c.completed_at, u.email as user_email, u.name as user_name
+       FROM cases c
+       JOIN users u ON u.id = c.user_id
+       ${where}
+       ORDER BY c.created_at DESC
+       LIMIT $2 OFFSET $3`,
+      params
+    );
+
+    const countParams = [orgId];
+    let countWhere = 'WHERE org_id = $1';
+    if (status) { countParams.push(status); countWhere += ` AND status = $${countParams.length}`; }
+    if (search) { countParams.push(`%${search.toLowerCase()}%`); countWhere += ` AND (LOWER(domain) LIKE $${countParams.length} OR LOWER(merchant_name) LIKE $${countParams.length})`; }
+
+    const { rows: countRows } = await db.query(`SELECT COUNT(*) as total FROM cases ${countWhere}`, countParams);
+    return { items: rows, total: parseInt(countRows[0].total, 10) };
+  },
+
+  async setProcessing(id) {
+    await db.query(
+      `UPDATE cases SET status = 'processing', processing_started_at = NOW() WHERE id = $1`,
+      [id]
+    );
+  },
+
+  async setCompleted(id, result) {
+    await db.query(
+      `UPDATE cases
+       SET status = 'completed',
+           completed_at = NOW(),
+           merchant_name    = $2,
+           overall_risk     = $3,
+           mcc_code         = $4,
+           mcc_description  = $5,
+           recommendation   = $6,
+           full_result_json = $7
+       WHERE id = $1`,
+      [
+        id,
+        result.merchantName,
+        result.overallRisk,
+        result.mcc?.code,
+        result.mcc?.description,
+        // LLM v1.0 uses suggested_disposition; fall back to recommendation for legacy results
+        result.suggested_disposition || result.recommendation,
+        JSON.stringify(result),
+      ]
+    );
+  },
+
+  async setFailed(id, errorMessage) {
+    await db.query(
+      `UPDATE cases SET status = 'failed', completed_at = NOW(), error_message = $2 WHERE id = $1`,
+      [id, errorMessage]
+    );
+  },
+
+  async findStuck(minutes = 10) {
+    const { rows } = await db.query(
+      `SELECT id, domain FROM cases
+       WHERE status = 'processing'
+       AND updated_at < NOW() - INTERVAL '${parseInt(minutes, 10)} minutes'`
+    );
+    return rows;
+  },
+
+  async setPdfKey(id, s3Key) {
+    await db.query('UPDATE cases SET pdf_s3_key = $2 WHERE id = $1', [id, s3Key]);
+  },
+
+  async recordDecision(id, orgId, decision, notes) {
+    const { rowCount } = await db.query(
+      `UPDATE cases SET analyst_decision = $3, analyst_notes = $4
+       WHERE id = $1 AND org_id = $2`,
+      [id, orgId, decision, notes || null]
+    );
+    return rowCount > 0;
+  },
+
+  async addAnnotation(id, orgId, note) {
+    const { rowCount } = await db.query(
+      `UPDATE cases SET analyst_notes = COALESCE(analyst_notes, '') || E'\n' || $3
+       WHERE id = $1 AND org_id = $2`,
+      [id, orgId, note]
+    );
+    return rowCount > 0;
+  },
+
+  async dashboardStats(orgId) {
+    const { rows } = await db.query(
+      `SELECT
+         COUNT(*)                                                  AS total,
+         COUNT(*) FILTER (WHERE status = 'completed')             AS completed,
+         COUNT(*) FILTER (WHERE status = 'failed')                AS failed,
+         COUNT(*) FILTER (WHERE status IN ('pending','processing')) AS in_progress,
+         COUNT(*) FILTER (WHERE overall_risk IN ('HIGH','CRITICAL'))   AS high_risk,
+         COUNT(*) FILTER (WHERE recommendation = 'APPROVE')         AS approved,
+         COUNT(*) FILTER (WHERE recommendation = 'DECLINE')         AS declined,
+         COUNT(*) FILTER (WHERE created_at >= NOW() - INTERVAL '30 days') AS last_30_days
+       FROM cases
+       WHERE org_id = $1`,
+      [orgId]
+    );
+    return rows[0];
+  },
+};
+
+module.exports = { Users, Orgs, Cases };
