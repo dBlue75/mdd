@@ -51,24 +51,26 @@ app.use(morgan('short', {
 }));
 
 // ── Rate Limiting ─────────────────────────────────────────────────────────────
-// Tight limit on login to prevent brute-force attacks (5 attempts / 5 min per IP)
-app.use('/api/auth/login', rateLimit({
-  windowMs: 5 * 60 * 1000,
-  max:      5,
-  message:  { error: 'Too many login attempts. Try again in 5 minutes.' },
-}));
+// Skipped in development — only enforce in production
+if (config.env === 'production') {
+  app.use('/api/auth/login', rateLimit({
+    windowMs: 5 * 60 * 1000,
+    max:      5,
+    message:  { error: 'Too many login attempts. Try again in 5 minutes.' },
+  }));
 
-app.use('/api/checks', rateLimit({
-  windowMs: 60 * 60 * 1000, // 1 hour
-  max:      20,
-  message:  { error: 'Too many EDD checks. Limit: 20 per hour.' },
-}));
+  app.use('/api/checks', rateLimit({
+    windowMs: 60 * 60 * 1000,
+    max:      20,
+    message:  { error: 'Too many EDD checks. Limit: 20 per hour.' },
+  }));
 
-app.use('/api', rateLimit({
-  windowMs: 60 * 1000, // 1 minute
-  max:      200,
-  message:  { error: 'Too many requests' },
-}));
+  app.use('/api', rateLimit({
+    windowMs: 60 * 1000,
+    max:      200,
+    message:  { error: 'Too many requests' },
+  }));
+}
 
 // ── Routes ────────────────────────────────────────────────────────────────────
 app.use('/api', routes);

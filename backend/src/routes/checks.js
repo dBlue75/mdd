@@ -17,7 +17,7 @@ const WINDOW_SEC  = 3600; // 1 hour
 
 // POST /api/checks  — submit a new merchant for EDD analysis
 router.post('/', async (req, res) => {
-  const { domain } = req.body;
+  const { domain, enableMonitoring = false } = req.body;
   if (!domain || typeof domain !== 'string' || domain.trim().length < 3) {
     return res.status(400).json({ error: 'domain is required' });
   }
@@ -39,13 +39,14 @@ router.post('/', async (req, res) => {
 
   // Create a case record
   const newCase = await Cases.create({
-    orgId:  req.user.orgId,
-    userId: req.user.userId,
-    domain: normalizedDomain,
+    orgId:           req.user.orgId,
+    userId:          req.user.userId,
+    domain:          normalizedDomain,
+    enableMonitoring: !!enableMonitoring,
   });
 
   // Enqueue the EDD job (non-blocking)
-  await enqueueCheck(newCase.id, normalizedDomain);
+  await enqueueCheck(newCase.id, normalizedDomain, { enableMonitoring: !!enableMonitoring });
 
   res.status(202).json({
     caseId: newCase.id,

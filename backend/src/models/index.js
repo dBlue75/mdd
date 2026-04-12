@@ -72,12 +72,12 @@ const Orgs = {
 // ── Cases ─────────────────────────────────────────────────────────────────────
 
 const Cases = {
-  async create({ orgId, userId, domain }) {
+  async create({ orgId, userId, domain, enableMonitoring = false }) {
     const { rows } = await db.query(
-      `INSERT INTO cases (org_id, user_id, domain)
-       VALUES ($1, $2, $3)
-       RETURNING id, org_id, user_id, domain, status, created_at`,
-      [orgId, userId, domain]
+      `INSERT INTO cases (org_id, user_id, domain, enable_monitoring)
+       VALUES ($1, $2, $3, $4)
+       RETURNING id, org_id, user_id, domain, status, enable_monitoring, created_at`,
+      [orgId, userId, domain, enableMonitoring]
     );
     return rows[0];
   },
@@ -135,7 +135,7 @@ const Cases = {
     );
   },
 
-  async setCompleted(id, result) {
+  async setCompleted(id, result, htmlSnapshot = null) {
     await db.query(
       `UPDATE cases
        SET status = 'completed',
@@ -145,7 +145,8 @@ const Cases = {
            mcc_code         = $4,
            mcc_description  = $5,
            recommendation   = $6,
-           full_result_json = $7
+           full_result_json = $7,
+           html_snapshot    = $8
        WHERE id = $1`,
       [
         id,
@@ -153,9 +154,9 @@ const Cases = {
         result.overallRisk,
         result.mcc?.code,
         result.mcc?.description,
-        // LLM v1.0 uses suggested_disposition; fall back to recommendation for legacy results
         result.suggested_disposition || result.recommendation,
         JSON.stringify(result),
+        htmlSnapshot,
       ]
     );
   },

@@ -9,12 +9,19 @@ const api = axios.create({
   headers:         { 'Content-Type': 'application/json' },
 });
 
-// Redirect to login on 401 — cookie is cleared server-side on logout
+// When a non-auth API call returns 401 (session expired), notify AuthContext to clear the user.
+// AuthContext registers this handler on mount; ProtectedRoute then redirects via React Router
+// (no full page reload — unlike window.location.href).
+let _onUnauthorized = null;
+export function setUnauthorizedHandler(fn) { _onUnauthorized = fn; }
+
 api.interceptors.response.use(
   (res) => res,
   (err) => {
-    if (err.response?.status === 401) {
-      window.location.href = '/login';
+    const is401 = err.response?.status === 401;
+    const isAuthEndpoint = err.config?.url?.includes('/auth/');
+    if (is401 && !isAuthEndpoint) {
+      _onUnauthorized?.();
     }
     return Promise.reject(err);
   }
@@ -27,7 +34,7 @@ export const authAPI = {
 };
 
 export const checksAPI = {
-  submit: (domain) => api.post('/checks', { domain }),
+  submit: (domain, enableMonitoring = false) => api.post('/checks', { domain, enableMonitoring }),
 };
 
 export const casesAPI = {

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { authAPI } from '../services/api';
+import { authAPI, setUnauthorizedHandler } from '../services/api';
 
 const AuthContext = createContext(null);
 
@@ -13,6 +13,10 @@ export function AuthProvider({ children }) {
       .then(res => setUser(res.data.user))
       .catch(() => setUser(null))
       .finally(() => setLoading(false));
+
+    // Register session-expiry handler — clears user so ProtectedRoute redirects via React Router
+    setUnauthorizedHandler(() => setUser(null));
+    return () => setUnauthorizedHandler(null);
   }, []);
 
   async function login(email, password) {

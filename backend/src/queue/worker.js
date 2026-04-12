@@ -12,9 +12,9 @@ function startWorker() {
   const worker = new Worker(
     'edd-checks',
     async (job) => {
-      const { caseId, domain } = job.data;
-      logger.info('Processing EDD job', { jobId: job.id, caseId, domain });
-      await runEDD(caseId, domain);
+      const { caseId, domain, options = {} } = job.data;
+      logger.info('Processing EDD job', { jobId: job.id, caseId, domain, options });
+      await runEDD(caseId, domain, options);
     },
     {
       connection,

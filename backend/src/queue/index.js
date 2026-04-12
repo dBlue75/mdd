@@ -25,10 +25,12 @@ eddQueue.on('error', (err) => {
  * Enqueues an EDD analysis job.
  * @param {string} caseId
  * @param {string} domain
+ * @param {object} options
+ * @param {boolean} options.enableMonitoring
  */
-async function enqueueCheck(caseId, domain) {
-  const job = await eddQueue.add('run-edd', { caseId, domain }, { jobId: caseId });
-  logger.info('EDD job enqueued', { caseId, domain, jobId: job.id });
+async function enqueueCheck(caseId, domain, options = {}) {
+  const job = await eddQueue.add('run-edd', { caseId, domain, options }, { jobId: caseId });
+  logger.info('EDD job enqueued', { caseId, domain, jobId: job.id, options });
   return job.id;
 }
 

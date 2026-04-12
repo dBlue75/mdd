@@ -31,7 +31,6 @@ COPY --from=builder --chown=nodejs:nodejs /app/node_modules ./node_modules
 
 # Copy application code
 COPY --chown=nodejs:nodejs backend/src ./src
-COPY --chown=nodejs:nodejs backend/.env.example ./.env.example
 COPY --chown=nodejs:nodejs backend/package.json ./package.json
 
 # Set environment variables (can be overridden at runtime)

@@ -60,6 +60,10 @@ CREATE INDEX IF NOT EXISTS idx_cases_domain     ON cases(domain);
 CREATE INDEX IF NOT EXISTS idx_cases_created_at ON cases(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_cases_risk       ON cases(overall_risk);
 
+-- ── Ongoing Monitoring columns (added post-MVP) ───────────────────────────────
+ALTER TABLE cases ADD COLUMN IF NOT EXISTS enable_monitoring BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE cases ADD COLUMN IF NOT EXISTS html_snapshot     TEXT;
+
 -- ── Audit Log ─────────────────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS audit_log (
   id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),

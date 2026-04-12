@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { checksAPI, casesAPI } from '../services/api';
-import { DS, CHECKS, STATUS_MAP, RISK_COLOR, REC_COLOR } from '../constants/checks';
+import { DS, CHECKS, STATUS_MAP, RISK_COLOR, REC_COLOR, GROUP_META } from '../constants/checks';
 
 // NewCheckPage-only extension to DS palette
 const beige = '#EEE8DC';
@@ -9,14 +9,18 @@ const beige = '#EEE8DC';
 const SCAN_MSGS = ['Fetching domain signals…','Applying BFSI regulatory ruleset…','Running compliance matrix…','Checking public domain signals…','Generating risk assessment…'];
 
 export default function NewCheckPage() {
-  const [url,     setUrl]     = useState('');
-  const [loading, setLoading] = useState(false);
-  const [result,  setResult]  = useState(null);
-  const [caseId,  setCaseId]  = useState(null);
-  const [error,   setError]   = useState('');
-  const [tick,    setTick]    = useState(0);
-  const navigate              = useNavigate();
-  const pollRef               = useRef(null);
+  const [url,               setUrl]               = useState('');
+  const [loading,           setLoading]           = useState(false);
+  const [result,            setResult]            = useState(null);
+  const [caseId,            setCaseId]            = useState(null);
+  const [error,             setError]             = useState('');
+  const [tick,              setTick]              = useState(0);
+  const [enableMonitoring,  setEnableMonitoring]  = useState(false);
+  const [activeCheck,       setActiveCheck]       = useState(null); // check detail modal
+  const navigate                                  = useNavigate();
+  const pollRef                                   = useRef(null);
+
+  const groups = ['Website Checks', 'Public Domain Checks', 'Additional Checks'];
 
   useEffect(() => {
     if (!loading) return;
@@ -34,7 +38,7 @@ export default function NewCheckPage() {
 
     try {
       // Submit to backend
-      const submitRes = await checksAPI.submit(q);
+      const submitRes = await checksAPI.submit(q, enableMonitoring);
       const { caseId } = submitRes.data;
       setCaseId(caseId);
 
@@ -76,10 +80,10 @@ export default function NewCheckPage() {
     if (caseId) window.open(casesAPI.pdfUrl(caseId), '_blank');
   }
 
-  const passes   = result?Object.values(result.checks||{}).filter(c=>c.status==='PASS').length:0;
-  const cautions = result?Object.values(result.checks||{}).filter(c=>c.status==='CAUTION').length:0;
-  const fails    = result?Object.values(result.checks||{}).filter(c=>['FAIL','CRITICAL'].includes(c.status)).length:0;
-  const groups   = ['Website Checks','Public Domain Checks'];
+  const passes      = result?Object.values(result.checks||{}).filter(c=>c.status==='PASS').length:0;
+  const cautions    = result?Object.values(result.checks||{}).filter(c=>c.status==='CAUTION').length:0;
+  const fails       = result?Object.values(result.checks||{}).filter(c=>['FAIL','CRITICAL'].includes(c.status)).length:0;
+  const resultGroups = ['Website Checks','Public Domain Checks'];
 
   return (
     <div style={{color:DS.charcoal,fontFamily:'Calibri,Arial,sans-serif',display:'flex',flexDirection:'column'}}>
@@ -96,6 +100,7 @@ export default function NewCheckPage() {
         .export-btn:hover{background:${DS.teal}!important;color:#fff!important}
         .quick-url:hover{border-color:rgba(255,255,255,.6)!important;background:rgba(255,255,255,.2)!important}
         .kpi-card{transition:box-shadow .2s} .kpi-card:hover{box-shadow:0 4px 20px rgba(2,128,144,.12)}
+        .check-tile:hover{border-color:${DS.teal}!important;box-shadow:0 4px 16px rgba(2,128,144,.14)!important;transform:translateY(-2px)}
       `}</style>
 
       {/* Hero / search */}
@@ -123,7 +128,45 @@ export default function NewCheckPage() {
               {loading?'Scanning…':'Run Check →'}
             </button>
           </div>
-          <div style={{marginTop:14,display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+          {/* Monitoring toggle */}
+          <div style={{marginTop:14,display:'flex',alignItems:'center',gap:14,flexWrap:'wrap'}}>
+            <button
+              onClick={() => setEnableMonitoring(v => !v)}
+              style={{
+                display:'flex', alignItems:'center', gap:8,
+                padding:'6px 14px',
+                background: enableMonitoring ? 'rgba(255,255,255,.22)' : 'rgba(255,255,255,.08)',
+                border: enableMonitoring ? '1.5px solid rgba(255,255,255,.7)' : '1.5px solid rgba(255,255,255,.25)',
+                borderRadius:6, cursor:'pointer', transition:'all .2s',
+              }}
+            >
+              {/* toggle pill */}
+              <div style={{
+                width:32, height:17, borderRadius:9,
+                background: enableMonitoring ? '#00FFC8' : 'rgba(255,255,255,.25)',
+                position:'relative', transition:'background .2s', flexShrink:0,
+              }}>
+                <div style={{
+                  position:'absolute', top:2,
+                  left: enableMonitoring ? 17 : 2,
+                  width:13, height:13, borderRadius:'50%',
+                  background:'#fff', transition:'left .2s',
+                  boxShadow:'0 1px 3px rgba(0,0,0,.3)',
+                }}/>
+              </div>
+              <span style={{
+                fontSize:11, fontFamily:"'Trebuchet MS',sans-serif", fontWeight:700,
+                letterSpacing:'.08em', textTransform:'uppercase',
+                color: enableMonitoring ? '#fff' : 'rgba(255,255,255,.55)',
+                transition:'color .2s',
+              }}>
+                Enable Cache for Ongoing Monitoring
+              </span>
+            </button>
+          </div>
+
+          {/* Quick URLs */}
+          <div style={{marginTop:10,display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
             <span style={{fontSize:11,color:'rgba(255,255,255,.45)',fontFamily:"'Trebuchet MS',sans-serif",letterSpacing:'.08em'}}>TRY:</span>
             {['dailyobjects.com','flipkart.com','razorpay.com'].map(d=>(
               <button key={d} className="quick-url" onClick={()=>setUrl('https://'+d)}
@@ -162,21 +205,123 @@ export default function NewCheckPage() {
           </div>
         )}
 
-        {/* Empty state */}
+        {/* Empty state — check tiles */}
         {!result&&!loading&&(
           <div className="fade-in">
-            <h2 style={{fontFamily:"'Trebuchet MS',sans-serif",fontSize:22,fontWeight:700,color:DS.teal,marginBottom:6}}>360-Degree Merchant Intelligence</h2>
-            <p style={{fontSize:14,color:DS.slate,lineHeight:1.7,marginBottom:28,maxWidth:560}}>
-              Paste any merchant URL above to run a comprehensive due diligence check. DS Authenticate delivers smart detection and risk-based decisions for your BFSI onboarding pipeline.
+            <div style={{display:'flex',alignItems:'baseline',justifyContent:'space-between',marginBottom:6,flexWrap:'wrap',gap:8}}>
+              <h2 style={{fontFamily:"'Trebuchet MS',sans-serif",fontSize:22,fontWeight:700,color:DS.teal,margin:0}}>16-Point Compliance Framework</h2>
+              <div style={{display:'flex',alignItems:'center',gap:16}}>
+                {[[DS.green,'LOW'],[DS.amber,'MEDIUM'],[DS.red,'HIGH']].map(([col,label])=>(
+                  <div key={label} style={{display:'flex',alignItems:'center',gap:6}}>
+                    <div style={{width:9,height:9,borderRadius:'50%',background:col,boxShadow:`0 0 6px ${col}70`}}/>
+                    <span style={{fontSize:11,fontWeight:700,color:col,fontFamily:"'Trebuchet MS',sans-serif"}}>{label}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <p style={{fontSize:13,color:DS.slate,lineHeight:1.6,marginBottom:22,maxWidth:600}}>
+              Click any check to learn what DS Authenticate looks for. Every merchant URL runs all 16 parameters simultaneously.
             </p>
-            <div style={{background:DS.white,border:`1px solid ${DS.border}`,borderRadius:10,padding:'18px 22px',display:'flex',alignItems:'center',gap:0,flexWrap:'wrap'}}>
-              <div style={{fontSize:10,color:DS.slate,letterSpacing:'.14em',textTransform:'uppercase',fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700,marginRight:20}}>Risk Levels</div>
-              {[[DS.green,'LOW RISK'],[DS.amber,'MEDIUM RISK'],[DS.red,'HIGH RISK']].map(([col,label])=>(
-                <div key={label} style={{display:'flex',alignItems:'center',gap:8,marginRight:24,padding:'4px 0'}}>
-                  <div style={{width:11,height:11,borderRadius:'50%',background:col,boxShadow:`0 0 8px ${col}60`}}/>
-                  <span style={{fontSize:12,fontWeight:700,color:col,fontFamily:"'Trebuchet MS',sans-serif"}}>{label}</span>
+
+            {groups.map(group => {
+              const meta   = GROUP_META[group];
+              const checks = CHECKS.filter(c => c.group === group);
+              return (
+                <div key={group} style={{marginBottom:20}}>
+                  {/* Group header */}
+                  <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:10}}>
+                    <div style={{width:8,height:8,borderRadius:'50%',background:meta.color,flexShrink:0}}/>
+                    <span style={{fontFamily:"'Trebuchet MS',sans-serif",fontSize:11,fontWeight:700,color:meta.color,letterSpacing:'.14em',textTransform:'uppercase'}}>{meta.label}</span>
+                    <div style={{flex:1,height:1,background:DS.border}}/>
+                    <span style={{fontSize:10,color:DS.mist,fontFamily:"'Trebuchet MS',sans-serif"}}>{meta.count} checks</span>
+                  </div>
+
+                  {/* Check tiles */}
+                  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(170px,1fr))',gap:10}}>
+                    {checks.map(ch => (
+                      <button
+                        key={ch.id}
+                        className="check-tile"
+                        onClick={() => setActiveCheck(ch)}
+                        style={{
+                          background:DS.white, border:`1.5px solid ${DS.border}`,
+                          borderRadius:8, padding:'14px 14px 12px',
+                          textAlign:'left', cursor:'pointer',
+                          transition:'all .18s', position:'relative',
+                          borderTop:`3px solid ${meta.color}`,
+                        }}
+                      >
+                        <div style={{fontSize:9,color:meta.color,fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700,letterSpacing:'.12em',textTransform:'uppercase',marginBottom:5}}>
+                          {ch.groupCode}
+                        </div>
+                        <div style={{fontSize:13,fontWeight:700,color:DS.charcoal,fontFamily:"'Trebuchet MS',sans-serif",marginBottom:5,lineHeight:1.3}}>
+                          {ch.label}
+                        </div>
+                        <div style={{fontSize:11,color:DS.slate,lineHeight:1.5}}>
+                          {ch.shortDesc}
+                        </div>
+                        <div style={{position:'absolute',bottom:9,right:11,fontSize:10,color:meta.color,opacity:.6}}>↗</div>
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              ))}
+              );
+            })}
+          </div>
+        )}
+
+        {/* Check detail modal */}
+        {activeCheck && (
+          <div
+            onClick={() => setActiveCheck(null)}
+            style={{
+              position:'fixed',inset:0,background:'rgba(36,54,63,.55)',
+              display:'flex',alignItems:'center',justifyContent:'center',
+              zIndex:1000,padding:24,backdropFilter:'blur(3px)',
+            }}
+          >
+            <div
+              onClick={e => e.stopPropagation()}
+              className="fade-in"
+              style={{
+                background:DS.white,borderRadius:12,maxWidth:560,width:'100%',
+                boxShadow:'0 24px 64px rgba(0,0,0,.25)',overflow:'hidden',
+              }}
+            >
+              {/* Modal header */}
+              <div style={{background:`linear-gradient(135deg,${GROUP_META[activeCheck.group].color},${DS.mint})`,padding:'22px 24px 18px'}}>
+                <div style={{fontSize:9,color:'rgba(255,255,255,.65)',fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700,letterSpacing:'.18em',textTransform:'uppercase',marginBottom:6}}>
+                  {GROUP_META[activeCheck.group].label} · {activeCheck.groupCode}
+                </div>
+                <div style={{fontFamily:"'Trebuchet MS','Arial Black',sans-serif",fontSize:20,fontWeight:700,color:'#fff',lineHeight:1.2}}>
+                  {activeCheck.label}
+                </div>
+                <div style={{fontSize:12,color:'rgba(255,255,255,.75)',marginTop:6}}>{activeCheck.shortDesc}</div>
+              </div>
+
+              {/* Modal body */}
+              <div style={{padding:'22px 24px'}}>
+                <div style={{fontSize:10,color:DS.teal,fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700,letterSpacing:'.14em',textTransform:'uppercase',marginBottom:10}}>
+                  What we look for
+                </div>
+                <p style={{fontSize:13,color:DS.charcoal,lineHeight:1.85,margin:0}}>
+                  {activeCheck.detail}
+                </p>
+              </div>
+
+              {/* Modal footer */}
+              <div style={{padding:'12px 24px 18px',display:'flex',justifyContent:'flex-end',borderTop:`1px solid ${DS.border}`}}>
+                <button
+                  onClick={() => setActiveCheck(null)}
+                  style={{
+                    padding:'8px 22px',background:DS.teal,color:'#fff',border:'none',
+                    borderRadius:6,cursor:'pointer',fontSize:11,fontFamily:"'Trebuchet MS',sans-serif",
+                    fontWeight:700,letterSpacing:'.1em',textTransform:'uppercase',
+                  }}
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -246,7 +391,7 @@ export default function NewCheckPage() {
             </div>
 
             {/* Check Matrix */}
-            {groups.map(group=>(
+            {resultGroups.map(group=>(
               <div key={group} style={{marginBottom:14}}>
                 <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:10}}>
                   <div style={{width:32,height:32,borderRadius:'50%',background:DS.teal,display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}>

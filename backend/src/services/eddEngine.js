@@ -1,16 +1,20 @@
 'use strict';
 
-const scraper = require('./scraperService');
-const llm     = require('./llmService');
+const scraper   = require('./scraperService');
+const llm       = require('./llmService');
 const { Cases } = require('../models');
-const logger  = require('../utils/logger');
+const logger    = require('../utils/logger');
 
 /**
  * Runs the full EDD pipeline for a given case.
- * Updates the case record at each stage.
+ * @param {string} caseId
+ * @param {string} domain
+ * @param {object} options
+ * @param {boolean} options.enableMonitoring - if true, store raw HTML snapshot for future diffs
  */
-async function runEDD(caseId, domain) {
-  logger.info('EDD pipeline started', { caseId, domain });
+async function runEDD(caseId, domain, options = {}) {
+  const { enableMonitoring = false } = options;
+  logger.info('EDD pipeline started', { caseId, domain, enableMonitoring });
 
   await Cases.setProcessing(caseId);
 
@@ -20,22 +24,31 @@ async function runEDD(caseId, domain) {
     if (!url.startsWith('http://') && !url.startsWith('https://')) url = 'https://' + url;
     try { url = new URL(url).origin; } catch { /* keep as-is */ }
 
-    // ── Step 2: Scrape the merchant website ──────────────────────────────────
+    // ── Step 2: Scrape the merchant website (homepage + sub-pages) ───────────
     logger.info('Scraping merchant website', { caseId, url });
     const scraped        = await scraper.scrape(url);
     const scrapedContent = scraper.formatForPrompt(scraped);
 
-    // ── Step 3: Call Claude for 12-point analysis ────────────────────────────
+    logger.info('Scrape complete', {
+      caseId,
+      subpagesFound: scraped.subpages?.length ?? 0,
+      contentLength: scrapedContent.length,
+      hasHtml:       !!scraped.rawHtml,
+    });
+
+    // ── Step 3: Call Claude for 16-point analysis ────────────────────────────
     logger.info('Calling LLM for compliance analysis', { caseId });
     const result = await llm.analyzeMerchant(url, scrapedContent);
 
-    // ── Step 4: Persist result ───────────────────────────────────────────────
-    await Cases.setCompleted(caseId, result);
+    // ── Step 4: Persist result (+ HTML snapshot if monitoring enabled) ────────
+    const htmlSnapshot = enableMonitoring ? scraped.rawHtml : null;
+    await Cases.setCompleted(caseId, result, htmlSnapshot);
+
     logger.info('EDD pipeline completed', {
       caseId,
-      risk:           result.overallRisk,
-      trustScore:     result.trustScore,
-      recommendation: result.recommendation,
+      risk:              result.overallRisk,
+      recommendation:    result.suggested_disposition || result.recommendation,
+      monitoringCached:  enableMonitoring && !!htmlSnapshot,
     });
 
     return result;
