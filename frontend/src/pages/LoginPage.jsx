@@ -1,18 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { THEME } from '../constants/theme';
 
-const THEME = {
-  teal:    '#028090',
-  mint:    '#00A896',
-  cream:   '#F5F5F5',
-  charcoal:'#36454F',
-  slate:   '#5C7A83',
-  border:  '#D5E4E7',
-  white:   '#FFFFFF',
-  red:     '#D9534F',
-  redBg:   '#FDF1F1',
-};
 
 export default function LoginPage() {
   const [email,    setEmail]    = useState('');
@@ -60,23 +50,23 @@ export default function LoginPage() {
             </svg>
           </div>
           <div>
-            <div style={{ fontFamily:"'Trebuchet MS','Arial Black',sans-serif", fontSize:18, fontWeight:700, color:THEME.teal }}>MDD</div>
-            <div style={{ fontSize:9, color:THEME.slate, letterSpacing:'.18em', textTransform:'uppercase' }}>Merchant Intelligence Platform</div>
+            <div style={{ fontSize:20, fontWeight:700, color:THEME.tealText }}>MDD</div>
+            <div style={{ fontSize:11, color:THEME.slateText, letterSpacing:'.18em', textTransform:'uppercase' }}>Merchant Intelligence Platform</div>
           </div>
         </div>
 
-        <div style={{ fontFamily:"'Trebuchet MS',sans-serif", fontSize:22, fontWeight:700, color:THEME.charcoal, marginBottom:6 }}>Sign In</div>
-        <div style={{ fontSize:13, color:THEME.slate, marginBottom:28 }}>Access the compliance dashboard</div>
+        <div style={{ fontSize:20, fontWeight:700, color:THEME.charcoal, marginBottom:6 }}>Sign In</div>
+        <div style={{ fontSize:14, color:THEME.slateText, marginBottom:28 }}>Access the compliance dashboard</div>
 
         {error && (
-          <div style={{ background:THEME.redBg, border:`1px solid #EBA9A7`, borderRadius:6, padding:'10px 14px', marginBottom:18, fontSize:12, color:THEME.red }}>
+          <div style={{ background:THEME.redBg, border:`1px solid #EBA9A7`, borderRadius:6, padding:'10px 14px', marginBottom:18, fontSize:12, color:THEME.redText }}>
             {error}
           </div>
         )}
 
         <form onSubmit={handleSubmit}>
           <div style={{ marginBottom:16 }}>
-            <label style={{ display:'block', fontSize:10, fontWeight:700, color:THEME.slate, letterSpacing:'.12em', textTransform:'uppercase', marginBottom:6 }}>
+            <label style={{ display:'block', fontSize:11, fontWeight:700, color:THEME.slateText, letterSpacing:'.12em', textTransform:'uppercase', marginBottom:6 }}>
               Email Address
             </label>
             <input
@@ -88,14 +78,14 @@ export default function LoginPage() {
               style={{
                 width:'100%', padding:'12px 14px', border:`1.5px solid ${THEME.border}`,
                 borderRadius:8, fontSize:14, color:THEME.charcoal,
-                fontFamily:'Calibri,Arial,sans-serif', background:THEME.cream,
+                background:THEME.cream,
                 transition:'border-color .2s',
               }}
             />
           </div>
 
           <div style={{ marginBottom:28 }}>
-            <label style={{ display:'block', fontSize:10, fontWeight:700, color:THEME.slate, letterSpacing:'.12em', textTransform:'uppercase', marginBottom:6 }}>
+            <label style={{ display:'block', fontSize:11, fontWeight:700, color:THEME.slateText, letterSpacing:'.12em', textTransform:'uppercase', marginBottom:6 }}>
               Password
             </label>
             <input
@@ -107,7 +97,7 @@ export default function LoginPage() {
               style={{
                 width:'100%', padding:'12px 14px', border:`1.5px solid ${THEME.border}`,
                 borderRadius:8, fontSize:14, color:THEME.charcoal,
-                fontFamily:'Calibri,Arial,sans-serif', background:THEME.cream,
+                background:THEME.cream,
                 transition:'border-color .2s',
               }}
             />
@@ -120,7 +110,7 @@ export default function LoginPage() {
             style={{
               width:'100%', padding:'14px', background:THEME.teal, color:'#fff',
               border:'none', borderRadius:8, cursor:'pointer',
-              fontSize:11, fontFamily:"'Trebuchet MS',sans-serif", fontWeight:700,
+              fontSize:12, fontWeight:700,
               letterSpacing:'.14em', textTransform:'uppercase', transition:'background .2s',
             }}
           >
@@ -128,7 +118,7 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <div style={{ marginTop:24, textAlign:'center', fontSize:10, color:THEME.slate }}>
+        <div style={{ marginTop:24, textAlign:'center', fontSize:12, color:THEME.slateText }}>
           MDD Trust Score · BFSI India · Visa/Mastercard Compliance
         </div>
       </div>

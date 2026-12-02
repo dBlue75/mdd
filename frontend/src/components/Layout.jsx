@@ -1,16 +1,7 @@
 import React from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-
-const THEME = {
-  teal:    '#028090',
-  mint:    '#00A896',
-  cream:   '#F5F5F5',
-  charcoal:'#36454F',
-  slate:   '#5C7A83',
-  border:  '#D5E4E7',
-  white:   '#FFFFFF',
-};
+import { THEME, TYPE, SPACE, LAYOUT } from '../constants/theme';
 
 const ShieldIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2">
@@ -34,56 +25,55 @@ export default function Layout() {
     ...(isAdmin   ? [{ to: '/admin',     label: 'Admin' }]     : []),
   ];
 
+  // Header and footer text is full white: even 70% white on teal is only 3.1:1.
+  // The current page is a solid white pill with teal text (4.9:1) rather than
+  // dimming every other link.
   return (
     <div style={{ minHeight:'100vh', background:THEME.cream, display:'flex', flexDirection:'column' }}>
       <style>{`
-        * { box-sizing: border-box; }
-        ::-webkit-scrollbar { width: 5px; }
-        ::-webkit-scrollbar-thumb { background: ${THEME.border}; border-radius: 3px; }
-        .nav-link { padding: 5px 14px; border-radius: 20px; font-size: 11px;
-          font-family: 'Trebuchet MS', sans-serif; font-weight: 400;
-          color: rgba(255,255,255,0.55); text-decoration: none; transition: all .2s; }
-        .nav-link:hover { color: #fff; background: rgba(255,255,255,0.12); }
-        .nav-link.active { color: #fff; background: rgba(255,255,255,0.18); font-weight: 700; }
+        .nav-link { padding: 6px 14px; border-radius: 20px; font-size: ${TYPE.small}px; font-weight: 600;
+          color: #fff; text-decoration: none; transition: background .2s; }
+        .nav-link:hover { background: rgba(255,255,255,0.18); }
+        .nav-link.active { color: ${THEME.tealText}; background: #fff; font-weight: 700; }
       `}</style>
 
       {/* Top bar */}
       <header style={{
-        background: THEME.teal, padding: '0 32px', height: 58,
+        background: THEME.teal, padding: `0 ${LAYOUT.gutter}px`, height: 58,
         display: 'flex', alignItems: 'center', position: 'sticky', top: 0, zIndex: 100,
         boxShadow: '0 2px 16px rgba(2,128,144,.3)',
       }}>
         {/* Brand */}
-        <div style={{ display:'flex', alignItems:'center', gap:12 }}>
+        <div style={{ display:'flex', alignItems:'center', gap:SPACE.md }}>
           <div style={{ width:36, height:36, borderRadius:'50%', background:'rgba(255,255,255,.14)', display:'flex', alignItems:'center', justifyContent:'center' }}>
             <ShieldIcon />
           </div>
           <div>
-            <div style={{ fontFamily:"'Trebuchet MS','Arial Black',sans-serif", fontSize:16, fontWeight:700, color:'#fff', lineHeight:1 }}>MDD</div>
-            <div style={{ fontSize:9, color:'rgba(255,255,255,.5)', letterSpacing:'.2em', textTransform:'uppercase', marginTop:2 }}>Merchant Intelligence Platform</div>
+            <div style={{ fontSize:TYPE.h3, fontWeight:700, color:'#fff', lineHeight:1 }}>MDD</div>
+            <div style={{ fontSize:TYPE.micro, color:'#fff', letterSpacing:'.16em', textTransform:'uppercase', marginTop:2 }}>Merchant Intelligence Platform</div>
           </div>
         </div>
 
         {/* Nav */}
-        <nav style={{ marginLeft:36, display:'flex', gap:4 }}>
+        <nav style={{ marginLeft:36, display:'flex', gap:SPACE.xs }}>
           {navItems.map(n => (
             <NavLink key={n.to} to={n.to} className="nav-link">{n.label}</NavLink>
           ))}
         </nav>
 
         {/* User menu */}
-        <div style={{ marginLeft:'auto', display:'flex', alignItems:'center', gap:12 }}>
-          <div style={{ display:'flex', alignItems:'center', gap:6, padding:'4px 12px', background:'rgba(255,255,255,.1)', borderRadius:20 }}>
-            <div style={{ width:6, height:6, borderRadius:'50%', background:THEME.mint, boxShadow:`0 0 8px ${THEME.mint}` }}/>
-            <span style={{ fontSize:9, color:'rgba(255,255,255,.6)', letterSpacing:'.14em', textTransform:'uppercase', fontFamily:"'Trebuchet MS',sans-serif" }}>Live · India BFSI</span>
+        <div style={{ marginLeft:'auto', display:'flex', alignItems:'center', gap:SPACE.md }}>
+          <div style={{ display:'flex', alignItems:'center', gap:6, padding:'4px 12px', background:'rgba(0,0,0,.14)', borderRadius:20 }}>
+            <div style={{ width:6, height:6, borderRadius:'50%', background:'#fff', boxShadow:'0 0 8px #fff' }}/>
+            <span style={{ fontSize:TYPE.micro, color:'#fff', letterSpacing:'.12em', textTransform:'uppercase' }}>Live · India BFSI</span>
           </div>
-          <div style={{ fontSize:11, color:'rgba(255,255,255,.7)', fontFamily:"'Trebuchet MS',sans-serif" }}>
+          <div style={{ fontSize:TYPE.small, color:'#fff' }}>
             {user?.name || user?.email}
           </div>
           <button onClick={handleLogout} style={{
-            padding:'5px 12px', background:'rgba(255,255,255,.12)', border:'1px solid rgba(255,255,255,.2)',
-            borderRadius:4, fontSize:10, color:'rgba(255,255,255,.75)', cursor:'pointer',
-            fontFamily:"'Trebuchet MS',sans-serif", letterSpacing:'.08em', textTransform:'uppercase',
+            padding:'5px 12px', background:'rgba(0,0,0,.14)', border:'1px solid rgba(255,255,255,.6)',
+            borderRadius:4, fontSize:TYPE.micro, color:'#fff', cursor:'pointer',
+            letterSpacing:'.08em', textTransform:'uppercase',
           }}>
             Logout
           </button>
@@ -96,11 +86,11 @@ export default function Layout() {
       </main>
 
       {/* Footer */}
-      <footer style={{ background:THEME.teal, padding:'14px 32px', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
-        <span style={{ fontSize:10, color:'rgba(255,255,255,.5)', letterSpacing:'.14em', textTransform:'uppercase', fontFamily:"'Trebuchet MS',sans-serif" }}>
+      <footer style={{ background:THEME.teal, padding:`14px ${LAYOUT.gutter}px`, display:'flex', justifyContent:'space-between', alignItems:'center', gap:SPACE.lg, flexWrap:'wrap' }}>
+        <span style={{ fontSize:TYPE.micro, color:'#fff', letterSpacing:'.14em', textTransform:'uppercase' }}>
           MDD · Merchant Intelligence Platform · BFSI India
         </span>
-        <span style={{ fontSize:9, color:'rgba(255,255,255,.3)', fontFamily:"'Trebuchet MS',sans-serif" }}>
+        <span style={{ fontSize:TYPE.small, color:'#fff' }}>
           MDD TRUST SCORE · Smart Detection · Risk-Based Decisions
         </span>
       </footer>

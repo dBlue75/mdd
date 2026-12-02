@@ -9,12 +9,13 @@ import CaseDetailPage from './pages/CaseDetailPage';
 import DashboardPage  from './pages/DashboardPage';
 import AdminPage      from './pages/AdminPage';
 import Layout         from './components/Layout';
+import GlobalStyles   from './components/ui/GlobalStyles';
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
   if (loading) return (
     <div style={{ display:'flex', alignItems:'center', justifyContent:'center', height:'100vh', background:'#F5F5F5' }}>
-      <div style={{ color:'#028090', fontFamily:"'Trebuchet MS',sans-serif", fontSize:14 }}>Loading…</div>
+      <div style={{ color:'#028090', fontSize:14 }}>Loading…</div>
     </div>
   );
   if (!user) return <Navigate to="/login" replace />;
@@ -25,7 +26,7 @@ function AdminRoute({ children }) {
   const { user, loading, isAdmin } = useAuth();
   if (loading) return (
     <div style={{ display:'flex', alignItems:'center', justifyContent:'center', height:'100vh', background:'#F5F5F5' }}>
-      <div style={{ color:'#028090', fontFamily:"'Trebuchet MS',sans-serif", fontSize:14 }}>Loading…</div>
+      <div style={{ color:'#028090', fontSize:14 }}>Loading…</div>
     </div>
   );
   if (!user) return <Navigate to="/login" replace />;
@@ -54,6 +55,7 @@ function AppRoutes() {
 export default function App() {
   return (
     <ErrorBoundary>
+      <GlobalStyles />
       <AuthProvider>
         <BrowserRouter>
           <AppRoutes />

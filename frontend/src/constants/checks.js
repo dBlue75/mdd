@@ -1,22 +1,8 @@
 // Shared THEME brand palette and compliance check constants.
 // Single source of truth — import from here, do not copy-paste into pages.
 
-export const THEME = {
-  teal:     '#028090',
-  mint:     '#00A896',
-  cream:    '#F5F5F5',
-  white:    '#FFFFFF',
-  charcoal: '#36454F',
-  slate:    '#5C7A83',
-  border:   '#D5E4E7',
-  mist:     '#B8CDD1',
-  red:      '#D9534F',
-  amber:    '#F39C12',
-  green:    '#27AE60',
-  redBg:    '#FDF1F1',
-  amberBg:  '#FEF8EC',
-  greenBg:  '#EDF7F2',
-};
+import { THEME } from './theme';
+export { THEME, textColor } from './theme';
 
 export const CHECKS = [
   // ── Domain A: Website Checks ──────────────────────────────────────────────
@@ -155,11 +141,11 @@ export const CHECKS = [
 ];
 
 export const STATUS_MAP = {
-  PASS:     { label: 'PASS',          icon: '✓', color: THEME.green,   bg: THEME.greenBg, border: '#A3D9B8' },
-  CAUTION:  { label: 'CAUTION',       icon: '!', color: THEME.amber,   bg: THEME.amberBg, border: '#F7CC7A' },
-  FAIL:     { label: 'FAIL',          icon: '✕', color: THEME.red,     bg: THEME.redBg,   border: '#EBA9A7' },
+  PASS:     { label: 'PASS',          icon: '✓', color: THEME.greenText,   bg: THEME.greenBg, border: '#A3D9B8' },
+  CAUTION:  { label: 'CAUTION',       icon: '!', color: THEME.amberText,   bg: THEME.amberBg, border: '#F7CC7A' },
+  FAIL:     { label: 'FAIL',          icon: '✕', color: THEME.redText,     bg: THEME.redBg,   border: '#EBA9A7' },
   CRITICAL: { label: 'CRITICAL FAIL', icon: '✕', color: '#B02020',  bg: '#FBEAEA',  border: '#E08080' },
-  INFO:     { label: 'INFO',          icon: 'i', color: THEME.teal,    bg: '#E8F4F6',  border: '#9EC8CE' },
+  INFO:     { label: 'INFO',          icon: 'i', color: THEME.tealText,    bg: '#E8F4F6',  border: '#9EC8CE' },
   // Grey on purpose: "not assessed" must never read as a neutral-positive result.
   // Text #5F6B70 on #EEF1F2 is 4.84:1.
   NOT_ASSESSED: { label: 'NOT ASSESSED', icon: '–', color: '#5F6B70', bg: '#EEF1F2', border: '#C9D0D3' },

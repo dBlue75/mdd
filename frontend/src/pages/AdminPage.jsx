@@ -5,9 +5,9 @@ import { useAuth } from '../context/AuthContext';
 import { THEME } from '../constants/checks';
 
 const ROLE_COLORS = {
-  admin:    { color: THEME.teal,  bg: '#E0F4F6', border: '#A8D8DD' },
-  manager:  { color: THEME.mint,  bg: '#E0F7F5', border: '#A8E6E0' },
-  analyst:  { color: THEME.slate, bg: THEME.cream,  border: THEME.border  },
+  admin:    { color: THEME.tealText,  bg: '#E0F4F6', border: '#A8D8DD' },
+  manager:  { color: THEME.mintText,  bg: '#E0F7F5', border: '#A8E6E0' },
+  analyst:  { color: THEME.slateText, bg: THEME.cream,  border: THEME.border  },
 };
 
 export default function AdminPage() {
@@ -87,20 +87,20 @@ export default function AdminPage() {
   }
 
   return (
-    <div style={{padding:'32px 32px 56px',maxWidth:1100,margin:'0 auto',fontFamily:'Calibri,Arial,sans-serif',color:THEME.charcoal}}>
+    <div style={{padding:'32px 32px 56px',maxWidth:1100,margin:'0 auto',color:THEME.charcoal}}>
       <style>{`
-        .admin-tab{padding:6px 18px;border-radius:20px;font-size:11px;font-family:'Trebuchet MS',sans-serif;font-weight:700;cursor:pointer;border:1.5px solid ${THEME.border};transition:all .15s;background:${THEME.white};color:${THEME.slate}}
+        .admin-tab{padding:6px 18px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer;border:1.5px solid ${THEME.border};transition:all .15s;background:${THEME.white};color:${THEME.slateText}}
         .admin-tab.active{background:${THEME.teal};border-color:${THEME.teal};color:#fff}
-        .admin-tab:hover:not(.active){border-color:${THEME.teal};color:${THEME.teal}}
-        .deactivate-btn{padding:4px 10px;border-radius:4px;font-size:10px;font-family:'Trebuchet MS',sans-serif;font-weight:700;cursor:pointer;border:1.5px solid;transition:all .15s}
-        input,select{border:1.5px solid ${THEME.border};borderRadius:6px;padding:8px 12px;fontSize:13px;fontFamily:'Calibri,Arial,sans-serif';color:${THEME.charcoal};outline:none;background:${THEME.white}}
+        .admin-tab:hover:not(.active){border-color:${THEME.teal};color:${THEME.tealText}}
+        .deactivate-btn{padding:4px 10px;border-radius:4px;font-size:12px;font-weight:700;cursor:pointer;border:1.5px solid;transition:all .15s}
+        input,select{border:1.5px solid ${THEME.border};border-radius:6px;padding:8px 12px;font-size:14px;color:${THEME.charcoal};outline:none;background:${THEME.white}}
         input:focus,select:focus{border-color:${THEME.teal}}
       `}</style>
 
       {/* Header */}
       <div style={{marginBottom:24}}>
-        <div style={{fontSize:10,color:THEME.slate,letterSpacing:'.16em',textTransform:'uppercase',fontFamily:"'Trebuchet MS',sans-serif",marginBottom:4}}>Administration</div>
-        <h1 style={{fontFamily:"'Trebuchet MS','Arial Black',sans-serif",fontSize:26,fontWeight:700,color:THEME.teal,margin:0}}>Admin Panel</h1>
+        <div style={{fontSize:11,color:THEME.slateText,letterSpacing:'.16em',textTransform:'uppercase',marginBottom:4}}>Administration</div>
+        <h1 style={{fontSize:26,fontWeight:700,color:THEME.tealText,margin:0}}>Admin Panel</h1>
       </div>
 
       {/* Tabs */}
@@ -114,37 +114,37 @@ export default function AdminPage() {
         <div>
           {/* Create User form */}
           <div style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderRadius:10,padding:'20px 24px',marginBottom:20}}>
-            <div style={{fontSize:10,color:THEME.teal,letterSpacing:'.16em',textTransform:'uppercase',fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700,marginBottom:14}}>Create New User</div>
+            <div style={{fontSize:11,color:THEME.tealText,letterSpacing:'.16em',textTransform:'uppercase',fontWeight:700,marginBottom:14}}>Create New User</div>
             <form onSubmit={handleCreate} style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr auto auto',gap:10,alignItems:'end'}}>
               <div style={{display:'flex',flexDirection:'column',gap:5}}>
-                <label style={{fontSize:10,color:THEME.slate,letterSpacing:'.1em',textTransform:'uppercase',fontFamily:"'Trebuchet MS',sans-serif"}}>Name</label>
-                <input value={form.name} onChange={e=>setForm(f=>({...f,name:e.target.value}))} placeholder="Full name" style={{border:`1.5px solid ${THEME.border}`,borderRadius:6,padding:'8px 12px',fontSize:13,fontFamily:'Calibri,Arial,sans-serif',color:THEME.charcoal,outline:'none'}}/>
+                <label style={{fontSize:11,color:THEME.slateText,letterSpacing:'.1em',textTransform:'uppercase'}}>Name</label>
+                <input value={form.name} onChange={e=>setForm(f=>({...f,name:e.target.value}))} placeholder="Full name" style={{border:`1.5px solid ${THEME.border}`,borderRadius:6,padding:'8px 12px',fontSize:14,color:THEME.charcoal,outline:'none'}}/>
               </div>
               <div style={{display:'flex',flexDirection:'column',gap:5}}>
-                <label style={{fontSize:10,color:THEME.slate,letterSpacing:'.1em',textTransform:'uppercase',fontFamily:"'Trebuchet MS',sans-serif"}}>Email</label>
-                <input type="email" value={form.email} onChange={e=>setForm(f=>({...f,email:e.target.value}))} placeholder="user@bank.com" style={{border:`1.5px solid ${THEME.border}`,borderRadius:6,padding:'8px 12px',fontSize:13,fontFamily:'Calibri,Arial,sans-serif',color:THEME.charcoal,outline:'none'}}/>
+                <label style={{fontSize:11,color:THEME.slateText,letterSpacing:'.1em',textTransform:'uppercase'}}>Email</label>
+                <input type="email" value={form.email} onChange={e=>setForm(f=>({...f,email:e.target.value}))} placeholder="user@bank.com" style={{border:`1.5px solid ${THEME.border}`,borderRadius:6,padding:'8px 12px',fontSize:14,color:THEME.charcoal,outline:'none'}}/>
               </div>
               <div style={{display:'flex',flexDirection:'column',gap:5}}>
-                <label style={{fontSize:10,color:THEME.slate,letterSpacing:'.1em',textTransform:'uppercase',fontFamily:"'Trebuchet MS',sans-serif"}}>Temp Password</label>
-                <input type="password" value={form.password} onChange={e=>setForm(f=>({...f,password:e.target.value}))} placeholder="Minimum 8 chars" style={{border:`1.5px solid ${THEME.border}`,borderRadius:6,padding:'8px 12px',fontSize:13,fontFamily:'Calibri,Arial,sans-serif',color:THEME.charcoal,outline:'none'}}/>
+                <label style={{fontSize:11,color:THEME.slateText,letterSpacing:'.1em',textTransform:'uppercase'}}>Temp Password</label>
+                <input type="password" value={form.password} onChange={e=>setForm(f=>({...f,password:e.target.value}))} placeholder="Minimum 8 chars" style={{border:`1.5px solid ${THEME.border}`,borderRadius:6,padding:'8px 12px',fontSize:14,color:THEME.charcoal,outline:'none'}}/>
               </div>
               <div style={{display:'flex',flexDirection:'column',gap:5}}>
-                <label style={{fontSize:10,color:THEME.slate,letterSpacing:'.1em',textTransform:'uppercase',fontFamily:"'Trebuchet MS',sans-serif"}}>Role</label>
-                <select value={form.role} onChange={e=>setForm(f=>({...f,role:e.target.value}))} style={{border:`1.5px solid ${THEME.border}`,borderRadius:6,padding:'8px 12px',fontSize:13,fontFamily:'Calibri,Arial,sans-serif',color:THEME.charcoal,outline:'none',background:THEME.white}}>
+                <label style={{fontSize:11,color:THEME.slateText,letterSpacing:'.1em',textTransform:'uppercase'}}>Role</label>
+                <select value={form.role} onChange={e=>setForm(f=>({...f,role:e.target.value}))} style={{border:`1.5px solid ${THEME.border}`,borderRadius:6,padding:'8px 12px',fontSize:14,color:THEME.charcoal,outline:'none',background:THEME.white}}>
                   <option value="analyst">Analyst</option>
                   <option value="manager">Manager</option>
                   <option value="admin">Admin</option>
                 </select>
               </div>
-              <button type="submit" disabled={creating} style={{padding:'9px 20px',background:creating?THEME.slate:THEME.teal,color:'#fff',border:'none',borderRadius:6,cursor:creating?'not-allowed':'pointer',fontSize:11,fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700,letterSpacing:'.1em',textTransform:'uppercase',whiteSpace:'nowrap'}}>
+              <button type="submit" disabled={creating} style={{padding:'9px 20px',background:creating?THEME.slate:THEME.teal,color:'#fff',border:'none',borderRadius:6,cursor:creating?'not-allowed':'pointer',fontSize:11,fontWeight:700,letterSpacing:'.1em',textTransform:'uppercase',whiteSpace:'nowrap'}}>
                 {creating ? 'Creating…' : 'Create User'}
               </button>
             </form>
             {createSuccess && (
-              <div style={{marginTop:12,padding:'8px 12px',background:THEME.greenBg,border:'1.5px solid #A8D5A2',borderRadius:6,fontSize:12,color:THEME.green}}>{createSuccess}</div>
+              <div style={{marginTop:12,padding:'8px 12px',background:THEME.greenBg,border:'1.5px solid #A8D5A2',borderRadius:6,fontSize:12,color:THEME.greenText}}>{createSuccess}</div>
             )}
             {createError && (
-              <div style={{marginTop:12,padding:'8px 12px',background:THEME.redBg,border:'1.5px solid #EBA9A7',borderRadius:6,fontSize:12,color:THEME.red}}>{createError}</div>
+              <div style={{marginTop:12,padding:'8px 12px',background:THEME.redBg,border:'1.5px solid #EBA9A7',borderRadius:6,fontSize:12,color:THEME.redText}}>{createError}</div>
             )}
           </div>
 
@@ -152,34 +152,34 @@ export default function AdminPage() {
           <div style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderRadius:10,overflow:'hidden'}}>
             <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 100px 90px 160px 100px',background:THEME.teal}}>
               {['Name','Email','Role','Status','Last Login','Action'].map(h=>(
-                <div key={h} style={{padding:'10px 14px',fontSize:9,color:'#fff',fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700,letterSpacing:'.14em',textTransform:'uppercase'}}>{h}</div>
+                <div key={h} style={{padding:'10px 14px',fontSize:11,color:'#fff',fontWeight:700,letterSpacing:'.14em',textTransform:'uppercase'}}>{h}</div>
               ))}
             </div>
             {usersLoading ? (
-              <div style={{padding:'32px',textAlign:'center',color:THEME.slate,fontSize:13}}>Loading users…</div>
+              <div style={{padding:'32px',textAlign:'center',color:THEME.slateText,fontSize:14}}>Loading users…</div>
             ) : users.length === 0 ? (
-              <div style={{padding:'32px',textAlign:'center',color:THEME.slate,fontSize:13}}>No users found.</div>
+              <div style={{padding:'32px',textAlign:'center',color:THEME.slateText,fontSize:14}}>No users found.</div>
             ) : users.map((u, idx) => {
               const rc = ROLE_COLORS[u.role] || ROLE_COLORS.analyst;
               const isDeactivating = deactivatingId === u.id;
               return (
                 <div key={u.id} style={{display:'grid',gridTemplateColumns:'1fr 1fr 100px 90px 160px 100px',borderBottom:`1px solid ${THEME.border}`,background:idx%2===0?THEME.white:THEME.cream,alignItems:'center'}}>
-                  <div style={{padding:'11px 14px',fontSize:13,fontWeight:600,color:THEME.charcoal}}>{u.name}</div>
-                  <div style={{padding:'11px 14px',fontSize:12,color:THEME.slate}}>{u.email}</div>
+                  <div style={{padding:'11px 14px',fontSize:14,fontWeight:600,color:THEME.charcoal}}>{u.name}</div>
+                  <div style={{padding:'11px 14px',fontSize:12,color:THEME.slateText}}>{u.email}</div>
                   <div style={{padding:'11px 14px'}}>
-                    <span style={{display:'inline-block',padding:'2px 9px',borderRadius:4,background:rc.bg,color:rc.color,border:`1px solid ${rc.border}`,fontSize:9,fontWeight:700,fontFamily:"'Trebuchet MS',sans-serif",textTransform:'uppercase'}}>{u.role}</span>
+                    <span style={{display:'inline-block',padding:'2px 9px',borderRadius:4,background:rc.bg,color:rc.color,border:`1px solid ${rc.border}`,fontSize:11,fontWeight:700,textTransform:'uppercase'}}>{u.role}</span>
                   </div>
                   <div style={{padding:'11px 14px',display:'flex',alignItems:'center',gap:6}}>
                     <div style={{width:7,height:7,borderRadius:'50%',background:u.is_active?THEME.green:THEME.red}}/>
-                    <span style={{fontSize:11,color:u.is_active?THEME.green:THEME.red,fontWeight:700}}>{u.is_active?'Active':'Inactive'}</span>
+                    <span style={{fontSize:12,color:u.is_active?THEME.greenText:THEME.redText,fontWeight:700}}>{u.is_active?'Active':'Inactive'}</span>
                   </div>
-                  <div style={{padding:'11px 14px',fontSize:11,color:THEME.slate}}>
+                  <div style={{padding:'11px 14px',fontSize:12,color:THEME.slateText}}>
                     {u.last_login_at ? new Date(u.last_login_at).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '—'}
                   </div>
                   <div style={{padding:'11px 14px'}}>
                     {u.is_active && (
                       <button className="deactivate-btn" onClick={()=>handleDeactivate(u.id)}
-                        style={{background:isDeactivating?THEME.red:THEME.white,color:isDeactivating?'#fff':THEME.red,borderColor:THEME.red}}>
+                        style={{background:isDeactivating?THEME.red:THEME.white,color:isDeactivating?'#fff':THEME.redText,borderColor:THEME.red}}>
                         {isDeactivating ? 'Confirm?' : 'Deactivate'}
                       </button>
                     )}
@@ -197,20 +197,20 @@ export default function AdminPage() {
           <div style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderRadius:10,overflow:'hidden'}}>
             <div style={{display:'grid',gridTemplateColumns:'160px 1fr 1fr 1fr 120px',background:THEME.teal}}>
               {['Timestamp','User','Action','Resource','IP'].map(h=>(
-                <div key={h} style={{padding:'10px 14px',fontSize:9,color:'#fff',fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700,letterSpacing:'.14em',textTransform:'uppercase'}}>{h}</div>
+                <div key={h} style={{padding:'10px 14px',fontSize:11,color:'#fff',fontWeight:700,letterSpacing:'.14em',textTransform:'uppercase'}}>{h}</div>
               ))}
             </div>
             {auditLoading ? (
-              <div style={{padding:'32px',textAlign:'center',color:THEME.slate,fontSize:13}}>Loading audit log…</div>
+              <div style={{padding:'32px',textAlign:'center',color:THEME.slateText,fontSize:14}}>Loading audit log…</div>
             ) : auditItems.length === 0 ? (
-              <div style={{padding:'32px',textAlign:'center',color:THEME.slate,fontSize:13}}>No audit entries found.</div>
+              <div style={{padding:'32px',textAlign:'center',color:THEME.slateText,fontSize:14}}>No audit entries found.</div>
             ) : auditItems.map((a,idx)=>(
               <div key={a.id||idx} style={{display:'grid',gridTemplateColumns:'160px 1fr 1fr 1fr 120px',borderBottom:`1px solid ${THEME.border}`,background:idx%2===0?THEME.white:THEME.cream,alignItems:'center'}}>
-                <div style={{padding:'10px 14px',fontSize:11,color:THEME.slate}}>{new Date(a.created_at||a.timestamp).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</div>
+                <div style={{padding:'10px 14px',fontSize:12,color:THEME.slateText}}>{new Date(a.created_at||a.timestamp).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</div>
                 <div style={{padding:'10px 14px',fontSize:12,color:THEME.charcoal}}>{a.user_email||a.user_id}</div>
-                <div style={{padding:'10px 14px',fontSize:11,fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700,color:THEME.teal,textTransform:'uppercase',letterSpacing:'.06em'}}>{a.action}</div>
-                <div style={{padding:'10px 14px',fontSize:11,color:THEME.slate}}>{a.resource_type}{a.resource_id?` / ${String(a.resource_id).slice(0,8)}…`:''}</div>
-                <div style={{padding:'10px 14px',fontSize:11,color:THEME.slate,fontFamily:'monospace'}}>{a.ip_address||'—'}</div>
+                <div style={{padding:'10px 14px',fontSize:11,fontWeight:700,color:THEME.tealText,textTransform:'uppercase',letterSpacing:'.06em'}}>{a.action}</div>
+                <div style={{padding:'10px 14px',fontSize:12,color:THEME.slateText}}>{a.resource_type}{a.resource_id?` / ${String(a.resource_id).slice(0,8)}…`:''}</div>
+                <div style={{padding:'10px 14px',fontSize:12,color:THEME.slateText}}>{a.ip_address||'—'}</div>
               </div>
             ))}
           </div>
@@ -219,14 +219,14 @@ export default function AdminPage() {
           {auditTotal > AUDIT_LIMIT && (
             <div style={{display:'flex',alignItems:'center',justifyContent:'center',gap:12,marginTop:16}}>
               <button disabled={auditOffset===0} onClick={()=>setAuditOffset(o=>Math.max(0,o-AUDIT_LIMIT))}
-                style={{padding:'7px 18px',border:`1.5px solid ${THEME.border}`,borderRadius:6,background:THEME.white,color:THEME.slate,cursor:auditOffset===0?'not-allowed':'pointer',fontSize:11,fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700,opacity:auditOffset===0?.45:1}}>
+                style={{padding:'7px 18px',border:`1.5px solid ${THEME.border}`,borderRadius:6,background:THEME.white,color:THEME.slateText,cursor:auditOffset===0?'not-allowed':'pointer',fontSize:12,fontWeight:700,opacity:auditOffset===0?.45:1}}>
                 ← Prev
               </button>
-              <span style={{fontSize:12,color:THEME.slate}}>
+              <span style={{fontSize:12,color:THEME.slateText}}>
                 {auditOffset+1}–{Math.min(auditOffset+AUDIT_LIMIT,auditTotal)} of {auditTotal}
               </span>
               <button disabled={auditOffset+AUDIT_LIMIT>=auditTotal} onClick={()=>setAuditOffset(o=>o+AUDIT_LIMIT)}
-                style={{padding:'7px 18px',border:`1.5px solid ${THEME.border}`,borderRadius:6,background:THEME.white,color:THEME.slate,cursor:auditOffset+AUDIT_LIMIT>=auditTotal?'not-allowed':'pointer',fontSize:11,fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700,opacity:auditOffset+AUDIT_LIMIT>=auditTotal?.45:1}}>
+                style={{padding:'7px 18px',border:`1.5px solid ${THEME.border}`,borderRadius:6,background:THEME.white,color:THEME.slateText,cursor:auditOffset+AUDIT_LIMIT>=auditTotal?'not-allowed':'pointer',fontSize:12,fontWeight:700,opacity:auditOffset+AUDIT_LIMIT>=auditTotal?.45:1}}>
                 Next →
               </button>
             </div>

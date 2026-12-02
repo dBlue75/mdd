@@ -21,7 +21,7 @@ export default class ErrorBoundary extends React.Component {
       <div style={{
         display: 'flex', flexDirection: 'column', alignItems: 'center',
         justifyContent: 'center', minHeight: '100vh', background: '#F5F5F5',
-        fontFamily: "'Trebuchet MS', sans-serif", padding: 32,
+        padding: 32,
       }}>
         <div style={{
           background: '#FFFFFF', borderRadius: 12, padding: '40px 48px',
@@ -41,7 +41,7 @@ export default class ErrorBoundary extends React.Component {
             style={{
               background: '#028090', color: '#FFFFFF', border: 'none',
               borderRadius: 8, padding: '10px 24px', fontSize: 14,
-              fontWeight: 600, cursor: 'pointer', fontFamily: "'Trebuchet MS', sans-serif",
+              fontWeight: 600, cursor: 'pointer',
               marginRight: 12,
             }}
           >
@@ -52,7 +52,7 @@ export default class ErrorBoundary extends React.Component {
             style={{
               background: 'none', color: '#028090', border: '1.5px solid #028090',
               borderRadius: 8, padding: '10px 24px', fontSize: 14,
-              fontWeight: 600, cursor: 'pointer', fontFamily: "'Trebuchet MS', sans-serif",
+              fontWeight: 600, cursor: 'pointer',
             }}
           >
             Refresh
