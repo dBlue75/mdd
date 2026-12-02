@@ -29,6 +29,19 @@ eddQueue.on('error', (err) => {
  * @param {boolean} options.enableMonitoring
  */
 async function enqueueCheck(caseId, domain, options = {}) {
+  // BullMQ silently ignores add() when a job with the same id still exists
+  // (e.g. a failed job kept by removeOnFail). Clear any stale one first.
+  const stale = await eddQueue.getJob(caseId);
+  if (stale) {
+    try {
+      await stale.remove();
+    } catch (err) {
+      // Job is locked by a live worker — it is genuinely still running.
+      logger.warn('Existing job is active; not re-enqueuing', { caseId, error: err.message });
+      return stale.id;
+    }
+  }
+
   const job = await eddQueue.add('run-edd', { caseId, domain, options }, { jobId: caseId });
   logger.info('EDD job enqueued', { caseId, domain, jobId: job.id, options });
   return job.id;

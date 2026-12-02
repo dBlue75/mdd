@@ -170,9 +170,10 @@ const Cases = {
 
   async findStuck(minutes = 10) {
     const { rows } = await db.query(
-      `SELECT id, domain FROM cases
+      `SELECT id, domain, enable_monitoring FROM cases
        WHERE status = 'processing'
-       AND updated_at < NOW() - INTERVAL '${parseInt(minutes, 10)} minutes'`
+       AND processing_started_at < NOW() - ($1 * INTERVAL '1 minute')`,
+      [parseInt(minutes, 10)]
     );
     return rows;
   },

@@ -17,7 +17,7 @@ function startReconciler() {
 
       for (const c of stuck) {
         try {
-          await enqueueCheck(c.id, c.domain);
+          await enqueueCheck(c.id, c.domain, { enableMonitoring: !!c.enable_monitoring });
           logger.info('Reconciler: re-enqueued stuck case', { caseId: c.id, domain: c.domain });
         } catch (err) {
           logger.error('Reconciler: failed to re-enqueue case', { caseId: c.id, error: err.message });
