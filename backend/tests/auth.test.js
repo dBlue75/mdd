@@ -221,138 +221,59 @@ describe('JWT Authentication — token verification', () => {
   });
 });
 
-describe('Login rate limiting', () => {
-  // Rate limiting is enforced by middleware in server.js
-  // This test documents the expected behavior:
-  test('allows up to 5 login attempts per 5-minute window', () => {
-    // Configured in server.js:
-    // app.use('/api/auth/login', rateLimit({
-    //   windowMs: 5 * 60 * 1000,
-    //   max: 5,
-    //   message: { error: 'Too many login attempts. Try again in 5 minutes.' }
-    // }));
-    expect(true).toBe(true); // documented behavior
+// ── Route tests: the real auth router, with the user model and login service mocked ──
+
+require('express-async-errors'); // server.js loads this; without it a rejected async handler hangs the request
+const express = require('express');
+const cookieParser = require('cookie-parser');
+const request = require('supertest');
+const { errorHandler, AppError } = require('../src/middleware/error');
+
+function buildApp(router = require('../src/routes/auth')) {
+  const app = express();
+  app.use(express.json());
+  app.use(cookieParser());
+  app.use('/api/auth', router);
+  app.use(errorHandler);
+  return app;
+}
+
+const tokenFrom = (res) => {
+  const header = (res.headers['set-cookie'] || []).find(c => c.startsWith('mdd_jwt='));
+  const m = header && header.match(/^mdd_jwt=([^;]*)/);
+  return m ? m[1] : null;
+};
+
+const LOGIN_RESULT = {
+  token: TEST_TOKEN,
+  user: { id: TEST_USER.id, email: TEST_USER.email, name: TEST_USER.name, role: TEST_USER.role },
+};
+
+describe('POST /api/auth/login', () => {
+  beforeEach(() => mockAuthService.login.mockReset());
+
+  test.each([
+    ['no body', {}],
+    ['email only', { email: 'analyst@test.local' }],
+    ['password only', { password: 'x' }],
+  ])('returns 400 for %s and never calls the login service', async (_label, body) => {
+    const res = await request(buildApp()).post('/api/auth/login').send(body);
+    expect(res.status).toBe(400);
+    expect(mockAuthService.login).not.toHaveBeenCalled();
   });
 
-  test('rejects 6th login attempt in 5-minute window', () => {
-    // Expected 429 Too Many Requests response
-    // This would be tested via integration test with supertest
-    expect(true).toBe(true);
-  });
-});
-
-describe('Session refresh — idle timeout', () => {
-  beforeEach(() => {
-    mockUsers.findById.mockReset();
-    mockUsers.findById.mockResolvedValue(TEST_USER);
+  test('wrong credentials return 401 with a generic message and set no cookie', async () => {
+    mockAuthService.login.mockRejectedValue(new AppError('Invalid email or password', 401));
+    const res = await request(buildApp()).post('/api/auth/login')
+      .send({ email: 'unknown@test.local', password: 'bad' });
+    expect(res.status).toBe(401);
+    expect(res.body.error).toBe('Invalid email or password');
+    expect(res.headers['set-cookie']).toBeUndefined();
   });
 
-  test('issues new JWT when token is valid and recent', () => {
-    const next = jest.fn();
-    const mockRes = {
-      status: jest.fn().mockReturnThis(),
-      json: jest.fn(),
-      cookie: jest.fn(),
-    };
-
-    // Token issued just now (iat = now)
-    const recentToken = jwt.sign(
-      { userId: TEST_USER.id, orgId: TEST_USER.org_id, email: TEST_USER.email, role: TEST_USER.role, iat: Math.floor(Date.now() / 1000) },
-      config.jwt.secret,
-      { expiresIn: config.jwt.expiry }
-    );
-
-    const mockReq = { user: { userId: TEST_USER.id, iat: Math.floor(Date.now() / 1000) } };
-
-    // Simulate the refresh endpoint logic
-    const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
-    const tokenIssuedAt = (mockReq.user.iat || 0) * 1000;
-    const ageMs = Date.now() - tokenIssuedAt;
-
-    expect(ageMs).toBeLessThan(IDLE_TIMEOUT_MS);
-  });
-
-  test('rejects token older than 30 minutes (idle timeout)', () => {
-    // Token issued 31 minutes ago
-    const thirtyOneMinutesAgo = Math.floor((Date.now() - 31 * 60 * 1000) / 1000);
-    const oldToken = jwt.sign(
-      { userId: TEST_USER.id, orgId: TEST_USER.org_id, email: TEST_USER.email, role: TEST_USER.role, iat: thirtyOneMinutesAgo },
-      config.jwt.secret
-    );
-
-    const decoded = jwt.decode(oldToken);
-    const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
-    const tokenIssuedAt = (decoded.iat || 0) * 1000;
-    const ageMs = Date.now() - tokenIssuedAt;
-
-    expect(ageMs).toBeGreaterThan(IDLE_TIMEOUT_MS);
-  });
-
-  test('rejects refresh for inactive user', async () => {
-    // User exists but is_active = FALSE
-    const inactiveUser = { ...TEST_USER, is_active: false };
-    mockUsers.findById.mockResolvedValue(inactiveUser);
-
-    const mockReq = { user: { userId: TEST_USER.id, iat: Math.floor(Date.now() / 1000) } };
-
-    const user = await mockUsers.findById(TEST_USER.id);
-    expect(user.is_active).toBe(false);
-  });
-
-  test('rejects refresh for non-existent user', async () => {
-    mockUsers.findById.mockResolvedValue(null);
-
-    const mockReq = { user: { userId: 'unknown-user' } };
-    const user = await mockUsers.findById('unknown-user');
-
-    expect(user).toBeNull();
-  });
-});
-
-describe('Login endpoint — credentials validation', () => {
-  beforeEach(() => {
-    mockAuthService.login.mockReset();
-  });
-
-  test('requires both email and password in request body', () => {
-    // Validated in auth.js POST /login:
-    // if (!email || !password) {
-    //   return res.status(400).json({ error: 'email and password are required' });
-    // }
-    expect(true).toBe(true);
-  });
-
-  test('returns generic error for invalid email (account not found)', async () => {
-    mockAuthService.login.mockRejectedValue(new Error('Invalid email or password'));
-
-    await expect(mockAuthService.login('unknown@test.local', 'pass'))
-      .rejects.toThrow('Invalid email or password');
-  });
-
-  test('returns generic error for incorrect password', async () => {
-    mockAuthService.login.mockRejectedValue(new Error('Invalid email or password'));
-
-    await expect(mockAuthService.login('analyst@test.local', 'wrongpass'))
-      .rejects.toThrow('Invalid email or password');
-  });
-
-  test('login route returns the user only; the token is set as an httpOnly cookie', async () => {
-    const express = require('express');
-    const cookieParser = require('cookie-parser');
-    const request = require('supertest');
-
-    mockAuthService.login.mockResolvedValue({
-      token: TEST_TOKEN,
-      user: { id: TEST_USER.id, email: TEST_USER.email, name: TEST_USER.name, role: TEST_USER.role },
-    });
-
-    const app = express();
-    app.use(express.json());
-    app.use(cookieParser());
-    app.use('/api/auth', require('../src/routes/auth'));
-
-    const res = await request(app)
-      .post('/api/auth/login')
+  test('success returns the user only; the token is an httpOnly SameSite=Strict cookie', async () => {
+    mockAuthService.login.mockResolvedValue(LOGIN_RESULT);
+    const res = await request(buildApp()).post('/api/auth/login')
       .send({ email: 'analyst@test.local', password: 'correct' });
 
     expect(res.status).toBe(200);
@@ -361,63 +282,103 @@ describe('Login endpoint — credentials validation', () => {
     expect(JSON.stringify(res.body)).not.toContain(TEST_TOKEN);
 
     const cookie = res.headers['set-cookie'].join(';');
-    expect(cookie).toContain('mdd_jwt=');
     expect(cookie).toMatch(/HttpOnly/i);
     expect(cookie).toMatch(/SameSite=Strict/i);
+    expect(cookie).not.toMatch(/;\s*Secure/i); // not production
+  });
+
+  test('in production the cookie is also marked Secure', async () => {
+    const previous = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    let prodApp;
+    jest.isolateModules(() => {
+      prodApp = buildApp(require('../src/routes/auth'));
+    });
+    process.env.NODE_ENV = previous;
+
+    mockAuthService.login.mockResolvedValue(LOGIN_RESULT);
+    const res = await request(prodApp).post('/api/auth/login')
+      .send({ email: 'analyst@test.local', password: 'correct' });
+    expect(res.headers['set-cookie'].join(';')).toMatch(/;\s*Secure/i);
   });
 });
 
-describe('Logout endpoint', () => {
-  test('clears mdd_jwt httpOnly cookie', () => {
-    // Validated in auth.js POST /logout:
-    // res.clearCookie('mdd_jwt', { httpOnly: true, sameSite: 'strict' });
-    // res.json({ message: 'Logged out' });
-    expect(true).toBe(true);
+describe('POST /api/auth/logout', () => {
+  beforeEach(() => {
+    mockUsers.findById.mockReset();
+    mockUsers.findById.mockResolvedValue(TEST_USER);
+  });
+
+  test('requires a session', async () => {
+    const res = await request(buildApp()).post('/api/auth/logout');
+    expect(res.status).toBe(401);
+  });
+
+  test('clears the mdd_jwt cookie', async () => {
+    const res = await request(buildApp()).post('/api/auth/logout')
+      .set('Cookie', `mdd_jwt=${TEST_TOKEN}`);
+    expect(res.status).toBe(200);
+    const cookie = res.headers['set-cookie'].find(c => c.startsWith('mdd_jwt='));
+    expect(cookie).toMatch(/^mdd_jwt=;/);
+    expect(cookie).toMatch(/Expires=Thu, 01 Jan 1970/);
   });
 });
 
-describe('Cookie security', () => {
-  test('httpOnly flag prevents XSS token theft', () => {
-    // Configured in auth.js:
-    // res.cookie('mdd_jwt', token, {
-    //   httpOnly: true,  // not accessible to JavaScript
-    //   secure: config.isProd,
-    //   sameSite: 'strict'
-    // });
-    expect(true).toBe(true);
+describe('POST /api/auth/refresh', () => {
+  const now = () => Math.floor(Date.now() / 1000);
+  const sign = (extra = {}) => jwt.sign(
+    { userId: TEST_USER.id, orgId: TEST_USER.org_id, email: TEST_USER.email, role: TEST_USER.role, ...extra },
+    config.jwt.secret,
+    { expiresIn: config.jwt.expiry }
+  );
+
+  beforeEach(() => {
+    mockUsers.findById.mockReset();
+    mockUsers.findById.mockResolvedValue(TEST_USER);
   });
 
-  test('secure flag enforced in production', () => {
-    // secure: config.isProd means HTTPS-only in production
-    expect(config.isProd).toBe(false); // in test
+  test('issues a new token for an active session and keeps the original login time', async () => {
+    const authAt = now() - 3600; // logged in an hour ago
+    const res = await request(buildApp()).post('/api/auth/refresh')
+      .set('Cookie', `mdd_jwt=${sign({ authAt })}`);
+
+    expect(res.status).toBe(200);
+    const fresh = jwt.decode(tokenFrom(res));
+    expect(fresh.authAt).toBe(authAt);
+    expect(fresh.userId).toBe(TEST_USER.id);
+    expect(fresh.exp - fresh.iat).toBe(config.jwt.expiry);
   });
 
-  test('sameSite=strict prevents CSRF', () => {
-    // sameSite: 'strict' is set on the cookie
-    expect(true).toBe(true);
+  test('refuses once the absolute session limit has passed, however active the user is', async () => {
+    const authAt = now() - config.jwt.maxSessionSeconds - 60;
+    const res = await request(buildApp()).post('/api/auth/refresh')
+      .set('Cookie', `mdd_jwt=${sign({ authAt })}`);
+    expect(res.status).toBe(401);
+    expect(res.body.error).toMatch(/Session expired/);
+    expect(tokenFrom(res)).toBeNull();
+  });
+
+  test('an expired token (idle past the timeout) cannot be refreshed', async () => {
+    const expired = jwt.sign({ userId: TEST_USER.id, role: 'analyst' }, config.jwt.secret, { expiresIn: '-1s' });
+    const res = await request(buildApp()).post('/api/auth/refresh').set('Cookie', `mdd_jwt=${expired}`);
+    expect(res.status).toBe(401);
+  });
+
+  test('a deactivated user cannot refresh', async () => {
+    mockUsers.findById.mockResolvedValue({ ...TEST_USER, is_active: false });
+    const res = await request(buildApp()).post('/api/auth/refresh').set('Cookie', `mdd_jwt=${sign()}`);
+    expect(res.status).toBe(401);
+    expect(tokenFrom(res)).toBeNull();
+  });
+
+  test('requires a session', async () => {
+    const res = await request(buildApp()).post('/api/auth/refresh');
+    expect(res.status).toBe(401);
   });
 });
 
-describe('Password reset endpoint', () => {
-  test('POST /auth/password-reset endpoint should accept email', () => {
-    // Endpoint definition:
-    // POST /auth/password-reset — initiate password reset
-    // 1. Email validation: valid format, user exists
-    // 2. Generate secure reset token (crypto.randomBytes(32))
-    // 3. Store reset token in users table with expiry (15 min)
-    // 4. Send reset link via email (mock in tests)
-    // 5. Return 200 with generic message (no email confirmation leak)
-    expect(true).toBe(true);
-  });
-
-  test('POST /auth/password-reset/:token endpoint accepts new password', () => {
-    // Endpoint definition:
-    // POST /auth/password-reset/:token — complete password reset
-    // 1. Verify reset token exists and not expired
-    // 2. Validate new password strength (min 12 chars, 1 upper, 1 number)
-    // 3. Hash new password via bcryptjs
-    // 4. Update users table, clear reset token
-    // 5. Return 200 with login prompt
-    expect(true).toBe(true);
-  });
+describe('Password reset', () => {
+  // The endpoints do not exist yet. These are visible reminders, not passing tests.
+  test.todo('POST /auth/password-reset accepts an email and returns the same response whether or not the account exists');
+  test.todo('POST /auth/password-reset/:token rejects expired or reused tokens and enforces the password policy');
 });

@@ -7,7 +7,6 @@ const express       = require('express');
 const cors          = require('cors');
 const helmet        = require('helmet');
 const morgan        = require('morgan');
-const rateLimit     = require('express-rate-limit');
 const cookieParser  = require('cookie-parser');
 
 const config      = require('./config');
@@ -17,6 +16,7 @@ const routes      = require('./routes');
 const { startWorker }     = require('./queue/worker');
 const { startReconciler } = require('./queue/reconcile');
 const { errorHandler, notFound } = require('./middleware/error');
+const { applyRateLimits } = require('./middleware/rateLimits');
 const mccService  = require('./services/mccService');
 
 const app = express();
@@ -51,27 +51,7 @@ app.use(morgan('short', {
 }));
 
 // ── Rate Limiting ─────────────────────────────────────────────────────────────
-// Always on. Development gets 10x looser limits so local work is not blocked,
-// but brute-force protection is never switched off.
-const scale = config.env === 'production' ? 1 : 10;
-
-app.use('/api/auth/login', rateLimit({
-  windowMs: 5 * 60 * 1000,
-  max:      5 * scale,
-  message:  { error: 'Too many login attempts. Try again in 5 minutes.' },
-}));
-
-app.use('/api/checks', rateLimit({
-  windowMs: 60 * 60 * 1000,
-  max:      20 * scale,
-  message:  { error: 'Too many EDD checks. Limit: 20 per hour.' },
-}));
-
-app.use('/api', rateLimit({
-  windowMs: 60 * 1000,
-  max:      200 * scale,
-  message:  { error: 'Too many requests' },
-}));
+applyRateLimits(app, config.env);
 
 // ── Routes ────────────────────────────────────────────────────────────────────
 app.use('/api', routes);
