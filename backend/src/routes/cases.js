@@ -94,6 +94,11 @@ router.post('/:id/decision', validateUUID, requireRole('manager'), async (req, r
 
   const c = await Cases.findById(req.params.id, req.user.orgId);
   if (!c) return res.status(404).json({ error: 'Case not found' });
+  // A decision needs a finished report to decide on. The frontend hides the form,
+  // but the API must enforce it too.
+  if (c.status !== 'completed') {
+    return res.status(409).json({ error: `A decision can only be recorded on a completed case (this case is ${c.status})` });
+  }
 
   const updated = await Cases.recordDecision(req.params.id, req.user.orgId, req.user.userId, decision, notes);
   if (!updated) return res.status(404).json({ error: 'Case not found' });

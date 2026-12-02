@@ -157,3 +157,33 @@ describe('annotation routes', () => {
     expect(Cases.listAnnotations).toHaveBeenCalledWith(ID, 'org-1');
   });
 });
+
+describe('decisions require a completed case', () => {
+  const { Cases } = require('../src/models');
+
+  afterEach(() => {
+    Cases.findById.mockReset().mockResolvedValue(null);
+    Cases.recordDecision.mockReset().mockResolvedValue(false);
+  });
+
+  test.each(['pending', 'processing', 'failed'])('rejects a decision on a %s case without writing', async (status) => {
+    Cases.findById.mockResolvedValue({ id: ID, org_id: 'org-1', status });
+    const res = await request(app)
+      .post(`/api/cases/${ID}/decision`).set('x-test-role', 'manager')
+      .send({ decision: 'APPROVED' });
+    expect(res.status).toBe(409);
+    expect(res.body.error).toContain(status);
+    expect(Cases.recordDecision).not.toHaveBeenCalled();
+  });
+
+  test('records a decision on a completed case', async () => {
+    Cases.findById.mockResolvedValue({ id: ID, org_id: 'org-1', status: 'completed' });
+    Cases.recordDecision.mockResolvedValue(true);
+    const res = await request(app)
+      .post(`/api/cases/${ID}/decision`).set('x-test-role', 'manager')
+      .send({ decision: 'APPROVED', notes: 'ok' });
+    expect(res.status).toBe(200);
+    expect(Cases.recordDecision).toHaveBeenCalledWith(
+      ID, 'org-1', '00000000-0000-4000-8000-000000000001', 'APPROVED', 'ok');
+  });
+});
