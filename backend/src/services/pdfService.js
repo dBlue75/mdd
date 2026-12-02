@@ -3,6 +3,13 @@
 const logger = require('../utils/logger');
 const config = require('../config');
 
+// Everything that originates from the merchant site or the LLM is untrusted.
+function esc(v) {
+  return String(v ?? '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
 const DS = {
   teal:    '#028090',
   mint:    '#00A896',
@@ -78,7 +85,7 @@ function detailedSection(checks, checkData, partLabel) {
   return checks.map(ch => {
     const c = (checkData || {})[ch.id] || { status:'INFO', finding:'—', assessment:'' };
     const s = STATUS_MAP[c.status] || STATUS_MAP.INFO;
-    const narrative = c.assessment || c.finding || '—';
+    const narrative = esc(c.assessment || c.finding || '—');
     return `
 <div style="margin-bottom:18px;page-break-inside:avoid">
   <div style="display:flex;align-items:flex-start;gap:12px;padding:14px 18px;background:${DS.white};border:1px solid ${DS.border};border-left:4px solid ${s.color};border-radius:0 8px 8px 0">
@@ -131,7 +138,7 @@ function buildHtml(result) {
     ['Classification',      'CONFIDENTIAL'],
   ].map((r, i) => `<tr style="background:${i%2===0?DS.white:DS.cream}">
     <td style="padding:8px 14px;font-size:11px;font-weight:700;color:${DS.slate};border-right:1px solid ${DS.border};width:200px;white-space:nowrap">${r[0]}</td>
-    <td style="padding:8px 14px;font-size:12px;color:${DS.charcoal}">${r[1]}</td>
+    <td style="padding:8px 14px;font-size:12px;color:${DS.charcoal}">${esc(r[1])}</td>
   </tr>`).join('');
 
   // Check matrix rows
@@ -141,7 +148,7 @@ function buildHtml(result) {
       <td style="padding:8px 10px;font-size:10px;font-weight:700;color:${DS.teal};font-family:'Trebuchet MS',sans-serif;width:48px;text-align:center">${ch.num}</td>
       <td style="padding:8px 10px;font-size:11px;font-weight:600;color:${DS.charcoal};border-right:1px solid ${DS.border}">${ch.label}</td>
       <td style="padding:8px 10px;border-right:1px solid ${DS.border};width:130px">${statusBadge(c.status)}</td>
-      <td style="padding:8px 10px;font-size:11px;color:${DS.charcoal};line-height:1.6">${c.finding || '—'}</td>
+      <td style="padding:8px 10px;font-size:11px;color:${DS.charcoal};line-height:1.6">${esc(c.finding || '—')}</td>
     </tr>`;
   }).join('');
 
@@ -149,19 +156,19 @@ function buildHtml(result) {
     const isNeg = /ban|illegal|criminal|prohibit|fail|decline|critical|missing|absent|lack|no |unverif/i.test(f);
     const isPos = /pass|valid|certif|verified|authentic|compliant|approve|low risk|established/i.test(f);
     const icon  = isNeg ? `<span style="color:${DS.red};font-weight:900">✕</span>` : isPos ? `<span style="color:${DS.green};font-weight:900">✓</span>` : `<span style="color:${DS.amber};font-weight:900">·</span>`;
-    return `<li style="display:flex;gap:8px;font-size:11px;color:${DS.charcoal};margin-bottom:6px;line-height:1.6;list-style:none;padding:6px 10px;background:${DS.cream};border-radius:4px">${icon}<span>${f}</span></li>`;
+    return `<li style="display:flex;gap:8px;font-size:11px;color:${DS.charcoal};margin-bottom:6px;line-height:1.6;list-style:none;padding:6px 10px;background:${DS.cream};border-radius:4px">${icon}<span>${esc(f)}</span></li>`;
   }).join('');
 
   const conditionsBlock = (result.conditions || []).length
     ? `<div style="margin-top:16px;background:${DS.amberBg};border:1.5px solid #F7CC7A;border-radius:6px;padding:16px 20px;page-break-inside:avoid">
         <div style="font-size:9px;text-transform:uppercase;letter-spacing:.16em;color:${DS.amber};font-family:'Trebuchet MS',sans-serif;margin-bottom:10px;font-weight:700">Conditions for Onboarding</div>
-        <ol style="padding-left:18px;margin:0">${result.conditions.map(c => `<li style="font-size:11px;color:${DS.charcoal};margin-bottom:5px;line-height:1.6">${c}</li>`).join('')}</ol>
+        <ol style="padding-left:18px;margin:0">${result.conditions.map(c => `<li style="font-size:11px;color:${DS.charcoal};margin-bottom:5px;line-height:1.6">${esc(c)}</li>`).join('')}</ol>
       </div>`
     : '';
 
   return `<!DOCTYPE html>
 <html><head><meta charset="UTF-8">
-<title>DDR — ${result.merchantName || result.domain} — ${refNum}</title>
+<title>DDR — ${esc(result.merchantName || result.domain)} — ${refNum}</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Calibri,Arial,sans-serif;background:#fff;color:${DS.charcoal};padding:28px 36px;max-width:980px;margin:0 auto;font-size:13px}
@@ -186,7 +193,7 @@ thead th{color:#fff;padding:9px 10px;text-align:left;font-size:8px;text-transfor
   <div style="position:relative;z-index:1">
     <div style="font-size:9px;color:rgba(255,255,255,.6);letter-spacing:.22em;text-transform:uppercase;font-family:'Trebuchet MS',sans-serif;margin-bottom:16px">DS Authenticate · Merchant Intelligence Platform · BFSI India</div>
     <h1 style="font-size:22px;font-weight:700;color:#fff;margin-bottom:6px;line-height:1.2">MERCHANT DUE DILIGENCE REPORT</h1>
-    <div style="font-size:14px;color:rgba(255,255,255,.8);margin-bottom:20px">${result.domain || '—'}</div>
+    <div style="font-size:14px;color:rgba(255,255,255,.8);margin-bottom:20px">${esc(result.domain || '—')}</div>
     <div style="display:flex;flex-wrap:wrap;gap:10px">
       <div style="background:rgba(255,255,255,.14);padding:6px 16px;border-radius:4px;font-size:10px;color:#fff;font-family:'Trebuchet MS',sans-serif"><strong>Ref:</strong> ${refNum}</div>
       <div style="background:rgba(255,255,255,.14);padding:6px 16px;border-radius:4px;font-size:10px;color:#fff;font-family:'Trebuchet MS',sans-serif"><strong>Date:</strong> ${generated}</div>
@@ -199,16 +206,16 @@ thead th{color:#fff;padding:9px 10px;text-align:left;font-size:8px;text-transfor
 <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-bottom:24px">
   <div style="border:1px solid ${DS.border};border-top:3px solid ${rCol};border-radius:6px;padding:12px 14px;background:${DS.cream}">
     <div style="font-size:8px;text-transform:uppercase;letter-spacing:.16em;color:${DS.slate};font-family:'Trebuchet MS',sans-serif;font-weight:700;margin-bottom:6px">Overall Risk</div>
-    <div style="font-size:18px;font-weight:700;color:${rCol};font-family:'Trebuchet MS',sans-serif">${result.overallRisk || '—'}</div>
+    <div style="font-size:18px;font-weight:700;color:${rCol};font-family:'Trebuchet MS',sans-serif">${esc(result.overallRisk || '—')}</div>
   </div>
   <div style="border:1px solid ${DS.border};border-top:3px solid ${recCol};border-radius:6px;padding:12px 14px;background:${DS.cream}">
     <div style="font-size:8px;text-transform:uppercase;letter-spacing:.16em;color:${DS.slate};font-family:'Trebuchet MS',sans-serif;font-weight:700;margin-bottom:6px">Disposition</div>
-    <div style="font-size:12px;font-weight:700;color:${recCol};font-family:'Trebuchet MS',sans-serif;line-height:1.3">${disp}</div>
+    <div style="font-size:12px;font-weight:700;color:${recCol};font-family:'Trebuchet MS',sans-serif;line-height:1.3">${esc(disp)}</div>
   </div>
   <div style="border:1px solid ${DS.border};border-top:3px solid ${DS.teal};border-radius:6px;padding:12px 14px;background:${DS.cream}">
     <div style="font-size:8px;text-transform:uppercase;letter-spacing:.16em;color:${DS.slate};font-family:'Trebuchet MS',sans-serif;font-weight:700;margin-bottom:6px">MCC Code</div>
-    <div style="font-size:18px;font-weight:700;color:${DS.teal};font-family:'Trebuchet MS',sans-serif">${result.mcc?.code || '—'}</div>
-    <div style="font-size:9px;color:${DS.slate};margin-top:2px">${result.mcc?.description || ''}</div>
+    <div style="font-size:18px;font-weight:700;color:${DS.teal};font-family:'Trebuchet MS',sans-serif">${esc(result.mcc?.code || '—')}</div>
+    <div style="font-size:9px;color:${DS.slate};margin-top:2px">${esc(result.mcc?.description || '')}</div>
   </div>
   <div style="border:1px solid ${DS.border};border-top:3px solid ${DS.slate};border-radius:6px;padding:12px 14px;background:${DS.cream}">
     <div style="font-size:8px;text-transform:uppercase;letter-spacing:.16em;color:${DS.slate};font-family:'Trebuchet MS',sans-serif;font-weight:700;margin-bottom:6px">Check Summary</div>
@@ -228,7 +235,7 @@ thead th{color:#fff;padding:9px 10px;text-align:left;font-size:8px;text-transfor
 
 <!-- ══════════════════════════════════════════════════════════ EXECUTIVE SUMMARY -->
 <div class="sec-heading" style="margin-top:24px">2. Executive Summary</div>
-<div style="background:${DS.cream};border-left:4px solid ${DS.teal};padding:16px 20px;border-radius:0 8px 8px 0;font-size:12px;line-height:1.9;margin-bottom:12px">${result.summary || '—'}</div>
+<div style="background:${DS.cream};border-left:4px solid ${DS.teal};padding:16px 20px;border-radius:0 8px 8px 0;font-size:12px;line-height:1.9;margin-bottom:12px">${esc(result.summary || '—')}</div>
 <ul style="padding:0;margin:0 0 4px">${keyFlagRows}</ul>
 ${conditionsBlock}
 

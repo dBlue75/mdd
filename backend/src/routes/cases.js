@@ -1,5 +1,6 @@
 'use strict';
 
+const crypto         = require('crypto');
 const express        = require('express');
 const { authenticate } = require('../middleware/auth');
 const { requireRole } = require('../middleware/rbac');
@@ -57,11 +58,16 @@ router.get('/:id/pdf', validateUUID, async (req, res) => {
 
   // Return printable HTML with auto-print so browser opens Save-as-PDF dialog
   const baseHtml = buildHtml(result);
+  // Per-response nonce: only our own print script may run; injected scripts are blocked.
+  const nonce = crypto.randomBytes(16).toString('base64');
   const html = baseHtml.replace(
     '</body>',
-    `<script>window.onload=function(){setTimeout(function(){window.print();},400);}</script></body>`
+    `<script nonce="${nonce}">window.onload=function(){setTimeout(function(){window.print();},400);}</script></body>`
   );
   const filename = `DDR-${(result.merchantName||result.domain||c.id).replace(/[^a-zA-Z0-9-]/g,'_')}.pdf`;
+  res.setHeader('Content-Security-Policy',
+    `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
   res.send(html);
