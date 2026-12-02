@@ -368,6 +368,7 @@ async function scrape(url) {
     }
 
     result.statusCode = page.status;
+    result.finalUrl   = page.finalUrl;
     result.rawHtml    = page.html;   // store full HTML before any manipulation
 
     const $ = cheerio.load(page.html);

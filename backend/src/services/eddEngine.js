@@ -4,6 +4,7 @@ const scraper   = require('./scraperService');
 const llm       = require('./llmService');
 const { Cases } = require('../models');
 const logger    = require('../utils/logger');
+const { applyFacts } = require('./resultValidator');
 
 /**
  * Runs the full EDD pipeline for a given case.
@@ -27,6 +28,13 @@ async function runEDD(caseId, domain, options = {}) {
     // ── Step 2: Scrape the merchant website (homepage + sub-pages) ───────────
     logger.info('Scraping merchant website', { caseId, url });
     const scraped        = await scraper.scrape(url);
+
+    // No homepage content means there is nothing to assess. Fail clearly instead of
+    // letting the model write a report from nothing.
+    if (!scraped.statusCode || (!scraped.companyText && !scraped.productText && !scraped.title)) {
+      const reason = scraped.error || 'no readable content';
+      throw new Error(`Could not read the merchant website (${reason}). Check the domain and try again.`);
+    }
     const scrapedContent = scraper.formatForPrompt(scraped);
 
     logger.info('Scrape complete', {
@@ -38,7 +46,9 @@ async function runEDD(caseId, domain, options = {}) {
 
     // ── Step 3: Call Claude for 16-point analysis ────────────────────────────
     logger.info('Calling LLM for compliance analysis', { caseId });
-    const result = await llm.analyzeMerchant(url, scrapedContent);
+    const analysed = await llm.analyzeMerchant(url, scrapedContent);
+    // Code-decided facts and "not assessed" checks override the model's output.
+    const result = applyFacts(analysed, scraped);
 
     // ── Step 4: Persist result (+ HTML snapshot if monitoring enabled) ────────
     const htmlSnapshot = enableMonitoring ? scraped.rawHtml : null;
