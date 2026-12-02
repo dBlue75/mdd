@@ -83,7 +83,9 @@ export default function NewCheckPage() {
   const passes      = result?Object.values(result.checks||{}).filter(c=>c.status==='PASS').length:0;
   const cautions    = result?Object.values(result.checks||{}).filter(c=>c.status==='CAUTION').length:0;
   const fails       = result?Object.values(result.checks||{}).filter(c=>['FAIL','CRITICAL'].includes(c.status)).length:0;
-  const resultGroups = ['Website Checks','Public Domain Checks'];
+  const resultGroups = ['Website Checks','Public Domain Checks','Additional Checks'];
+  // Results store the verdict as suggested_disposition; older ones used recommendation.
+  const disposition = result?.suggested_disposition || result?.recommendation;
 
   return (
     <div style={{color:THEME.charcoal,fontFamily:'Calibri,Arial,sans-serif',display:'flex',flexDirection:'column'}}>
@@ -346,7 +348,7 @@ export default function NewCheckPage() {
             <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:12,marginBottom:14}}>
               {[
                 {label:'Overall Risk',    value:result.overallRisk,     col:RISK_COLOR[result.overallRisk]||THEME.teal, large:true,  sub:null},
-                {label:'Verdict',         value:result.recommendation,  col:REC_COLOR[result.recommendation]||THEME.teal, large:false, sub:null},
+                {label:'Verdict',         value:disposition,  col:REC_COLOR[disposition]||THEME.teal, large:false, sub:null},
                 {label:'Recommended MCC', value:result.mcc?.code||'—',  col:THEME.teal, large:true, sub:result.mcc?.description},
               ].map((k,i)=>(
                 <div key={i} className="kpi-card" style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderTop:`3px solid ${k.col}`,borderRadius:8,padding:'16px 18px'}}>

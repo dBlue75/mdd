@@ -112,8 +112,10 @@ export default function CaseDetailPage() {
   );
 
   const result  = caseData.full_result_json;
+  // Results store the verdict as suggested_disposition; older ones used recommendation.
+  const disposition = result?.suggested_disposition || result?.recommendation;
   const isPending = caseData.status === 'pending' || caseData.status === 'processing';
-  const groups  = ['Website Checks','Public Domain Checks'];
+  const groups  = ['Website Checks','Public Domain Checks','Additional Checks'];
 
   return (
     <div style={{padding:'32px 32px 56px',maxWidth:1100,margin:'0 auto'}}>
@@ -162,7 +164,7 @@ export default function CaseDetailPage() {
       {caseData.status === 'failed' && (
         <div style={{background:THEME.redBg,border:'1.5px solid #EBA9A7',borderRadius:10,padding:'20px 24px'}}>
           <div style={{fontFamily:"'Trebuchet MS',sans-serif",fontSize:15,fontWeight:700,color:THEME.red,marginBottom:6}}>Analysis Failed</div>
-          <div style={{fontSize:13,color:THEME.red}}>Invalid Input</div>
+          <div style={{fontSize:13,color:THEME.red}}>{caseData.error_message || 'Analysis could not be completed. Please try again.'}</div>
         </div>
       )}
 
@@ -173,7 +175,7 @@ export default function CaseDetailPage() {
           <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:12,marginBottom:14}}>
             {[
               {label:'Overall Risk',    value:result.overallRisk,    col:RISK_COLOR[result.overallRisk]||THEME.teal, large:true},
-              {label:'Recommendation',  value:result.recommendation, col:REC_COLOR[result.recommendation]||THEME.teal, large:false},
+              {label:'Recommendation',  value:disposition, col:REC_COLOR[disposition]||THEME.teal, large:false},
               {label:'MCC Code',        value:result.mcc?.code||'—', col:THEME.teal, large:true, sub:result.mcc?.description},
             ].map((k,i)=>(
               <div key={i} style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderTop:`3px solid ${k.col}`,borderRadius:8,padding:'16px 18px'}}>
