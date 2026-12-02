@@ -43,6 +43,25 @@ function strList(v, maxItems, maxLen) {
   return v.filter(x => typeof x === 'string' && x.trim()).slice(0, maxItems).map(x => str(x, maxLen));
 }
 
+const TONES = ['positive', 'negative', 'neutral'];
+
+/**
+ * Key flags are { text, tone }. The model states the tone (it knows what each
+ * flag means); nothing downstream guesses from keywords. Older results stored a
+ * plain string, which is accepted and shown as neutral, never as a green tick.
+ */
+function normalizeFlags(v, maxItems, maxLen) {
+  if (!Array.isArray(v)) return [];
+  const flags = [];
+  for (const f of v) {
+    const text = typeof f === 'string' ? f : (f && typeof f === 'object' ? f.text : null);
+    if (typeof text !== 'string' || !text.trim()) continue;
+    const tone = f && typeof f === 'object' && TONES.includes(f.tone) ? f.tone : 'neutral';
+    flags.push({ text: str(text, maxLen), tone });
+  }
+  return flags.slice(0, maxItems);
+}
+
 function validateResult(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     throw new Error('Analysis result was not a JSON object');
@@ -95,7 +114,7 @@ function validateResult(raw) {
     mcc,
     merchantDetails,
     checks,
-    keyFlags:              strList(raw.keyFlags, 8, 300),
+    keyFlags:              normalizeFlags(raw.keyFlags, 8, 300),
     conditions:            strList(raw.conditions, 10, 500),
   };
 }
@@ -180,7 +199,8 @@ function applyVerdictRules(out, scraped) {
   }
 
   const phrase = findManipulation(scraped);
-  const modelFlagged = (out.keyFlags || []).some(f => /prompt[- ]?manipulation/i.test(f));
+  const existingFlags = normalizeFlags(out.keyFlags, 20, 300);
+  const modelFlagged = existingFlags.some(f => /prompt[- ]?manipulation/i.test(f.text));
   if (phrase || modelFlagged) {
     risk = raiseRisk(risk, 'HIGH');
     disposition = raiseDisposition(disposition, 'APPROVE WITH CONDITIONS');
@@ -193,10 +213,15 @@ function applyVerdictRules(out, scraped) {
   }
 
   const changed = risk !== before.risk || disposition !== before.disposition;
-  const flags = [...(out.keyFlags || [])];
-  if (phrase && !modelFlagged) flags.unshift('Possible prompt-manipulation attempt in website content');
+  const flags = [...existingFlags];
+  if (phrase && !modelFlagged) {
+    flags.unshift({ text: 'Possible prompt-manipulation attempt in website content', tone: 'negative' });
+  }
   if (changed) {
-    flags.unshift(`Verdict adjusted by rule from ${before.risk} / ${before.disposition} to ${risk} / ${disposition}: ${reasons.join('; ')}.`);
+    flags.unshift({
+      text: `Verdict adjusted by rule from ${before.risk} / ${before.disposition} to ${risk} / ${disposition}: ${reasons.join('; ')}.`,
+      tone: 'negative',
+    });
   }
 
   return {
@@ -258,6 +283,6 @@ function applyFacts(result, scraped = {}) {
 }
 
 module.exports = {
-  validateResult, applyFacts, findManipulation,
+  validateResult, applyFacts, normalizeFlags, findManipulation,
   CHECK_IDS, NOT_ASSESSED_CHECKS, NOT_ASSESSED_TEXT, RISKS, DISPOSITIONS, STATUSES,
 };

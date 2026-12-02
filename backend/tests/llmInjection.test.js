@@ -56,3 +56,10 @@ describe('prompt-injection defences', () => {
     await expect(analyzeMerchant('https://a.test', 'x')).rejects.toThrow(/overallRisk/);
   });
 });
+
+describe('key flag contract in the prompt', () => {
+  test('asks for { text, tone } flags and explains that missing or unverified means negative', () => {
+    expect(SYSTEM_PROMPT).toContain('"tone": "positive" | "negative" | "neutral"');
+    expect(SYSTEM_PROMPT).toMatch(/not disclosed; must be verified/);
+  });
+});

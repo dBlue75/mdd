@@ -114,3 +114,36 @@ describe('POST /api/admin/users validation', () => {
     expect(mockCreateUser).not.toHaveBeenCalled();
   });
 });
+
+describe('admin list endpoints return the shapes the Admin page reads', () => {
+  const app = express();
+  app.use(express.json());
+  app.use('/api/admin', require('../src/routes/admin'));
+
+  test('GET /api/admin/audit-log returns items and the total row count for paging', async () => {
+    const db = require('../src/config/database');
+    db.query.mockReset();
+    db.query
+      .mockResolvedValueOnce({ rows: [{ id: 'a1', action: 'GET /' }, { id: 'a2', action: 'POST /' }] })
+      .mockResolvedValueOnce({ rows: [{ total: '137' }] });
+
+    const res = await request(app).get('/api/admin/audit-log?limit=2&offset=0');
+
+    expect(res.status).toBe(200);
+    expect(res.body.items).toHaveLength(2);
+    expect(res.body.total).toBe(137);
+    expect(db.query.mock.calls[1][0]).toMatch(/COUNT\(\*\)/);
+    expect(db.query.mock.calls[1][1]).toEqual(['o1']);
+  });
+
+  test('GET /api/admin/users wraps the list in a users key', async () => {
+    const { Users } = require('../src/models');
+    Users.listByOrg.mockResolvedValueOnce([{ id: 'u1', email: 'a@b.test' }]);
+
+    const res = await request(app).get('/api/admin/users');
+
+    expect(res.status).toBe(200);
+    expect(Array.isArray(res.body.users)).toBe(true);
+    expect(res.body.users[0].id).toBe('u1');
+  });
+});

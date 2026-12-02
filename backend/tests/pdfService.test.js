@@ -74,3 +74,60 @@ describe('buildHtml — honest data coverage', () => {
     expect(html).not.toContain('Not assessed in this report');
   });
 });
+
+describe('buildHtml - key flag icons come from the tone, not from keywords', () => {
+  const { CHECK_IDS, applyFacts } = require('../src/services/resultValidator');
+  const checks = Object.fromEntries(CHECK_IDS.map(id => [id, { status: 'PASS', finding: 'ok', assessment: 'ok' }]));
+  const render = (keyFlags) => buildHtml({ merchantName: 'A', domain: 'a.test', overallRisk: 'LOW', suggested_disposition: 'APPROVE', checks, keyFlags });
+  const iconFor = (html, text) => {
+    const row = html.split('<li ').find(r => r.includes(text));
+    return row.match(/font-weight:900">([^<]+)</)[1];
+  };
+
+  test('positive shows a tick, negative a cross, neutral a dot', () => {
+    const html = render([
+      { text: 'flag-pos', tone: 'positive' },
+      { text: 'flag-neg', tone: 'negative' },
+      { text: 'flag-neu', tone: 'neutral' },
+    ]);
+    expect(iconFor(html, 'flag-pos')).toBe('✓');
+    expect(iconFor(html, 'flag-neg')).toBe('✕');
+    expect(iconFor(html, 'flag-neu')).toBe('·');
+  });
+
+  test('a negative flag containing the words verified and confirmed is not given a tick', () => {
+    const html = render([{ text: 'Refund policy not confirmed; GST must be verified', tone: 'negative' }]);
+    expect(iconFor(html, 'Refund policy not confirmed')).toBe('✕');
+  });
+
+  test('old plain-string flags render as neutral dots', () => {
+    const html = render(['Verified and compliant merchant']);
+    expect(iconFor(html, 'Verified and compliant')).toBe('·');
+  });
+});
+
+describe('buildHtml - Not assessed badge, one name for the verdict, readable summary', () => {
+  const { CHECK_IDS, applyFacts } = require('../src/services/resultValidator');
+  const allPass = Object.fromEntries(CHECK_IDS.map(id => [id, { status: 'PASS', finding: 'ok', assessment: 'ok' }]));
+  const result = applyFacts({
+    merchantName: 'A', domain: 'a.test', overallRisk: 'LOW', suggested_disposition: 'APPROVE',
+    checks: allPass, keyFlags: [], conditions: [],
+  }, {});
+  const html = buildHtml(result);
+
+  test('data-less checks show a grey NOT ASSESSED badge, not INFO', () => {
+    expect(html).toContain('– NOT ASSESSED');
+    expect(html).not.toMatch(/>\s*i INFO\s*</);
+  });
+
+  test('the verdict is called Recommendation, never Disposition', () => {
+    expect(html).toContain('>Recommendation</div>');
+    expect(html).not.toMatch(/>Disposition</);
+  });
+
+  test('the check summary lists each count on its own line so nothing wraps mid-phrase', () => {
+    const box = html.slice(html.indexOf('>Check Summary<'));
+    expect(box).toContain('>6 NOT ASSESSED</div>');
+    expect(box).toContain('white-space:nowrap');
+  });
+});

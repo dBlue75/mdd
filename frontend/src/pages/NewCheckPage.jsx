@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { checksAPI, casesAPI } from '../services/api';
-import { THEME, CHECKS, STATUS_MAP, RISK_COLOR, REC_COLOR, GROUP_META } from '../constants/checks';
+import { THEME, CHECKS, statusFor, RISK_COLOR, REC_COLOR, GROUP_META } from '../constants/checks';
+import KeyFlagItem from '../components/KeyFlagItem';
 
 // NewCheckPage-only extension to THEME palette
 const beige = '#EEE8DC';
@@ -348,7 +349,7 @@ export default function NewCheckPage() {
             <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:12,marginBottom:14}}>
               {[
                 {label:'Overall Risk',    value:result.overallRisk,     col:RISK_COLOR[result.overallRisk]||THEME.teal, large:true,  sub:null},
-                {label:'Verdict',         value:disposition,  col:REC_COLOR[disposition]||THEME.teal, large:false, sub:null},
+                {label:'Recommendation',  value:disposition,  col:REC_COLOR[disposition]||THEME.teal, large:false, sub:null},
                 {label:'Recommended MCC', value:result.mcc?.code||'—',  col:THEME.teal, large:true, sub:result.mcc?.description},
               ].map((k,i)=>(
                 <div key={i} className="kpi-card" style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderTop:`3px solid ${k.col}`,borderRadius:8,padding:'16px 18px'}}>
@@ -377,18 +378,9 @@ export default function NewCheckPage() {
               </div>
               <div style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderRadius:8,padding:'18px 20px'}}>
                 <div style={{fontSize:10,color:THEME.teal,letterSpacing:'.16em',textTransform:'uppercase',fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700,marginBottom:12}}>Key Signals</div>
-                {(result.keyFlags||[]).map((f,i)=>{
-                  const isNeg=/ban|illegal|criminal|prohibit|fail|decline|critical|missing|absent|lack|no |unverif/i.test(f);
-                  const isPos=/pass|valid|certif|verified|authentic|compliant|approve|low risk|established/i.test(f);
-                  const icon=isNeg?'✕':isPos?'✓':'·';
-                  const col=isNeg?THEME.red:isPos?THEME.green:THEME.amber;
-                  return (
-                    <div key={i} style={{display:'flex',gap:10,alignItems:'flex-start',marginBottom:8,padding:'7px 10px',background:THEME.cream,borderRadius:5}}>
-                      <span style={{fontWeight:900,color:col,fontSize:13,lineHeight:1.5,flexShrink:0}}>{icon}</span>
-                      <span style={{fontSize:12,color:THEME.charcoal,lineHeight:1.6}}>{f}</span>
-                    </div>
-                  );
-                })}
+                {(result.keyFlags||[]).map((f,i)=>(
+                  <KeyFlagItem key={i} flag={f} style={{marginBottom:8,padding:'7px 10px'}} />
+                ))}
               </div>
             </div>
 
@@ -416,7 +408,7 @@ export default function NewCheckPage() {
                   </div>
                   {CHECKS.filter(c=>c.group===group).map((ch,idx,arr)=>{
                     const c=(result.checks||{})[ch.id]||{status:'INFO',finding:'—'};
-                    const sm=STATUS_MAP[c.status]||STATUS_MAP.INFO;
+                    const sm=statusFor(c);
                     return (
                       <div key={ch.id} className="check-row" style={{display:'grid',gridTemplateColumns:'210px 130px 1fr',borderBottom:idx<arr.length-1?`1px solid ${THEME.border}`:'none',background:idx%2===0?THEME.white:THEME.cream,transition:'background .15s'}}>
                         <div style={{padding:'12px 14px',fontSize:13,fontWeight:600,color:THEME.charcoal,borderRight:`1px solid ${THEME.border}`,display:'flex',alignItems:'center'}}>{ch.label}</div>

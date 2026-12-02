@@ -160,7 +160,21 @@ export const STATUS_MAP = {
   FAIL:     { label: 'FAIL',          icon: '✕', color: THEME.red,     bg: THEME.redBg,   border: '#EBA9A7' },
   CRITICAL: { label: 'CRITICAL FAIL', icon: '✕', color: '#B02020',  bg: '#FBEAEA',  border: '#E08080' },
   INFO:     { label: 'INFO',          icon: 'i', color: THEME.teal,    bg: '#E8F4F6',  border: '#9EC8CE' },
+  // Grey on purpose: "not assessed" must never read as a neutral-positive result.
+  // Text #5F6B70 on #EEF1F2 is 4.84:1.
+  NOT_ASSESSED: { label: 'NOT ASSESSED', icon: '–', color: '#5F6B70', bg: '#EEF1F2', border: '#C9D0D3' },
 };
+
+// Same rule the backend report uses: INFO whose finding starts with "Not assessed".
+export function isNotAssessed(check) {
+  return !!check && check.status === 'INFO' && /^not assessed/i.test(String(check.finding || ''));
+}
+
+// The STATUS_MAP entry to display for a check result.
+export function statusFor(check) {
+  if (isNotAssessed(check)) return STATUS_MAP.NOT_ASSESSED;
+  return STATUS_MAP[check?.status] || STATUS_MAP.INFO;
+}
 
 export const RISK_COLOR = {
   LOW:           THEME.green,

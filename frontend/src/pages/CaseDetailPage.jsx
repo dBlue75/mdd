@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { casesAPI } from '../services/api';
-import { THEME, CHECKS, STATUS_MAP, RISK_COLOR, REC_COLOR } from '../constants/checks';
+import { THEME, CHECKS, statusFor, RISK_COLOR, REC_COLOR } from '../constants/checks';
+import KeyFlagItem from '../components/KeyFlagItem';
 import { useAuth } from '../context/AuthContext';
 
 export default function CaseDetailPage() {
@@ -197,18 +198,9 @@ export default function CaseDetailPage() {
             <div style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderRadius:8,padding:'18px 20px',marginBottom:14}}>
               <div style={{fontSize:10,color:THEME.teal,letterSpacing:'.16em',textTransform:'uppercase',fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700,marginBottom:12}}>Key Signals</div>
               <div style={{display:'grid',gridTemplateColumns:'repeat(2,1fr)',gap:8}}>
-                {(result.keyFlags||[]).map((f,i)=>{
-                  const isNeg=/ban|illegal|criminal|prohibit|fail|decline|critical|missing|absent|lack|no |unverif/i.test(f);
-                  const isPos=/pass|valid|certif|verified|authentic|compliant|approve|low risk|established/i.test(f);
-                  const icon=isNeg?'✕':isPos?'✓':'·';
-                  const col=isNeg?THEME.red:isPos?THEME.green:THEME.amber;
-                  return (
-                    <div key={i} style={{display:'flex',gap:10,alignItems:'flex-start',padding:'8px 12px',background:THEME.cream,borderRadius:5}}>
-                      <span style={{fontWeight:900,color:col,fontSize:13,lineHeight:1.5,flexShrink:0}}>{icon}</span>
-                      <span style={{fontSize:12,color:THEME.charcoal,lineHeight:1.6}}>{f}</span>
-                    </div>
-                  );
-                })}
+                {(result.keyFlags||[]).map((f,i)=>(
+                  <KeyFlagItem key={i} flag={f} style={{padding:'8px 12px'}} />
+                ))}
               </div>
             </div>
           )}
@@ -228,7 +220,7 @@ export default function CaseDetailPage() {
                 </div>
                 {CHECKS.filter(c=>c.group===group).map((ch,idx,arr)=>{
                   const c=(result.checks||{})[ch.id]||{status:'INFO',finding:'—'};
-                  const sm=STATUS_MAP[c.status]||STATUS_MAP.INFO;
+                  const sm=statusFor(c);
                   return (
                     <div key={ch.id} className="check-row" style={{display:'grid',gridTemplateColumns:'200px 120px 1fr',borderBottom:idx<arr.length-1?`1px solid ${THEME.border}`:'none',background:idx%2===0?THEME.white:THEME.cream,transition:'background .15s'}}>
                       <div style={{padding:'12px 14px',fontSize:13,fontWeight:600,color:THEME.charcoal,borderRight:`1px solid ${THEME.border}`,display:'flex',alignItems:'center'}}>{ch.label}</div>

@@ -2,6 +2,7 @@
 
 const logger = require('../utils/logger');
 const config = require('../config');
+const { normalizeFlags } = require('./resultValidator');
 
 // Everything that originates from the merchant site or the LLM is untrusted.
 function esc(v) {
@@ -32,6 +33,8 @@ const STATUS_MAP = {
   FAIL:     { label:'FAIL',          icon:'✕', color:THEME.red,     bg:THEME.redBg,    border:'#EBA9A7' },
   CRITICAL: { label:'CRITICAL FAIL', icon:'✕', color:'#B02020',  bg:'#FBEAEA',   border:'#D88080' },
   INFO:     { label:'INFO',          icon:'i', color:THEME.teal,    bg:'#E8F4F6',   border:THEME.border  },
+  // Grey on purpose: "not assessed" must never read as a neutral-positive result.
+  NOT_ASSESSED: { label:'NOT ASSESSED', icon:'–', color:'#5F6B70', bg:'#EEF1F2', border:'#C9D0D3' },
 };
 
 const RISK_COLOR = {
@@ -89,8 +92,8 @@ function notAssessedSentence(checks, checkData) {
   return ` <strong>Not assessed in this report:</strong> ${missing.map(ch => `${ch.num} ${ch.label}`).join(', ')}. No external data source is integrated for ${missing.length === 1 ? 'this check' : 'these checks'} yet, so ${missing.length === 1 ? 'it' : 'they'} must be verified manually before onboarding.`;
 }
 
-function statusBadge(status) {
-  const s = STATUS_MAP[status] || STATUS_MAP.INFO;
+function statusBadge(check) {
+  const s = isNotAssessed(check) ? STATUS_MAP.NOT_ASSESSED : (STATUS_MAP[check?.status] || STATUS_MAP.INFO);
   return `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:3px;background:${s.bg};color:${s.color};border:1px solid ${s.border};font-weight:700;font-size:9px;font-family:'Trebuchet MS',sans-serif;white-space:nowrap">${s.icon} ${s.label}</span>`;
 }
 
@@ -108,7 +111,7 @@ function detailedSection(checks, checkData, partLabel) {
     <div style="flex:1">
       <div style="display:flex;align-items:center;gap:10;margin-bottom:8px;flex-wrap:wrap;gap:8px">
         <span style="font-size:13px;font-weight:700;color:${THEME.charcoal};font-family:'Trebuchet MS',sans-serif">${ch.label}</span>
-        ${statusBadge(c.status)}
+        ${statusBadge(c)}
       </div>
       <p style="margin:0;font-size:12px;color:${THEME.charcoal};line-height:1.8">${narrative}</p>
     </div>
@@ -177,17 +180,21 @@ function buildHtml(result, opts = {}) {
     return `<tr style="background:${i%2===0?THEME.white:THEME.cream}">
       <td style="padding:8px 10px;font-size:10px;font-weight:700;color:${THEME.teal};font-family:'Trebuchet MS',sans-serif;width:48px;text-align:center">${ch.num}</td>
       <td style="padding:8px 10px;font-size:11px;font-weight:600;color:${THEME.charcoal};border-right:1px solid ${THEME.border}">${ch.label}</td>
-      <td style="padding:8px 10px;border-right:1px solid ${THEME.border};width:130px">${statusBadge(c.status)}</td>
+      <td style="padding:8px 10px;border-right:1px solid ${THEME.border};width:130px">${statusBadge(c)}</td>
       <td style="padding:8px 10px;font-size:11px;color:${THEME.charcoal};line-height:1.6">${esc(c.finding || '—')}</td>
     </tr>`;
   }).join('');
 
-  const keyFlagRows = (result.keyFlags || []).map(f => {
-    const isNeg = /ban|illegal|criminal|prohibit|fail|decline|critical|missing|absent|lack|no |unverif/i.test(f);
-    const isPos = /pass|valid|certif|verified|authentic|compliant|approve|low risk|established/i.test(f);
-    const icon  = isNeg ? `<span style="color:${THEME.red};font-weight:900">✕</span>` : isPos ? `<span style="color:${THEME.green};font-weight:900">✓</span>` : `<span style="color:${THEME.amber};font-weight:900">·</span>`;
-    return `<li style="display:flex;gap:8px;font-size:11px;color:${THEME.charcoal};margin-bottom:6px;line-height:1.6;list-style:none;padding:6px 10px;background:${THEME.cream};border-radius:4px">${icon}<span>${esc(f)}</span></li>`;
-  }).join('');
+  // The icon comes from the flag's tone, stated by the assessor and kept in the
+  // result. Old results stored plain strings; normalizeFlags shows those as neutral.
+  const FLAG_ICON = {
+    positive: `<span style="color:${THEME.green};font-weight:900">✓</span>`,
+    negative: `<span style="color:${THEME.red};font-weight:900">✕</span>`,
+    neutral:  `<span style="color:${THEME.slate};font-weight:900">·</span>`,
+  };
+  const keyFlagRows = normalizeFlags(result.keyFlags, 20, 300).map(f =>
+    `<li style="display:flex;gap:8px;font-size:11px;color:${THEME.charcoal};margin-bottom:6px;line-height:1.6;list-style:none;padding:6px 10px;background:${THEME.cream};border-radius:4px">${FLAG_ICON[f.tone]}<span>${esc(f.text)}</span></li>`
+  ).join('');
 
   const conditionsBlock = (result.conditions || []).length
     ? `<div style="margin-top:16px;background:${THEME.amberBg};border:1.5px solid #F7CC7A;border-radius:6px;padding:16px 20px;page-break-inside:avoid">
@@ -239,7 +246,7 @@ thead th{color:#fff;padding:9px 10px;text-align:left;font-size:8px;text-transfor
     <div style="font-size:18px;font-weight:700;color:${rCol};font-family:'Trebuchet MS',sans-serif">${esc(result.overallRisk || '—')}</div>
   </div>
   <div style="border:1px solid ${THEME.border};border-top:3px solid ${recCol};border-radius:6px;padding:12px 14px;background:${THEME.cream}">
-    <div style="font-size:8px;text-transform:uppercase;letter-spacing:.16em;color:${THEME.slate};font-family:'Trebuchet MS',sans-serif;font-weight:700;margin-bottom:6px">Disposition</div>
+    <div style="font-size:8px;text-transform:uppercase;letter-spacing:.16em;color:${THEME.slate};font-family:'Trebuchet MS',sans-serif;font-weight:700;margin-bottom:6px">Recommendation</div>
     <div style="font-size:12px;font-weight:700;color:${recCol};font-family:'Trebuchet MS',sans-serif;line-height:1.3">${esc(disp)}</div>
   </div>
   <div style="border:1px solid ${THEME.border};border-top:3px solid ${THEME.teal};border-radius:6px;padding:12px 14px;background:${THEME.cream}">
@@ -249,11 +256,11 @@ thead th{color:#fff;padding:9px 10px;text-align:left;font-size:8px;text-transfor
   </div>
   <div style="border:1px solid ${THEME.border};border-top:3px solid ${THEME.slate};border-radius:6px;padding:12px 14px;background:${THEME.cream}">
     <div style="font-size:8px;text-transform:uppercase;letter-spacing:.16em;color:${THEME.slate};font-family:'Trebuchet MS',sans-serif;font-weight:700;margin-bottom:6px">Check Summary</div>
-    <div style="font-size:12px;font-weight:700;font-family:'Trebuchet MS',sans-serif">
-      <span style="color:${THEME.green}">${passes} PASS</span> &nbsp;
-      <span style="color:${THEME.amber}">${cautions} CAUTION</span> &nbsp;
-      <span style="color:${THEME.red}">${fails} FAIL</span>${notAssessed.length ? ` &nbsp;
-      <span style="color:${THEME.slate}">${notAssessed.length} NOT ASSESSED</span>` : ''}
+    <div style="font-size:12px;font-weight:700;font-family:'Trebuchet MS',sans-serif;line-height:1.5;white-space:nowrap">
+      <div style="color:${THEME.green}">${passes} PASS</div>
+      <div style="color:${THEME.amber}">${cautions} CAUTION</div>
+      <div style="color:${THEME.red}">${fails} FAIL</div>${notAssessed.length ? `
+      <div style="color:${THEME.slate}">${notAssessed.length} NOT ASSESSED</div>` : ''}
     </div>
   </div>
 </div>

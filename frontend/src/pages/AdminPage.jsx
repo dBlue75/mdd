@@ -35,7 +35,7 @@ export default function AdminPage() {
     setUsersLoading(true);
     try {
       const res = await adminAPI.users();
-      setUsers(res.data);
+      setUsers(res.data.users || []);
     } catch { /* silently ignore — error handled by 401 interceptor */ }
     finally { setUsersLoading(false); }
   }
@@ -44,7 +44,7 @@ export default function AdminPage() {
     setAuditLoading(true);
     try {
       const res = await adminAPI.auditLog({ limit: AUDIT_LIMIT, offset });
-      setAuditItems(res.data.items || res.data);
+      setAuditItems(res.data.items || []);
       setAuditTotal(res.data.total || 0);
     } catch { /* silently ignore */ }
     finally { setAuditLoading(false); }

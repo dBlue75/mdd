@@ -84,7 +84,11 @@ router.get('/audit-log', requireRole('admin'), async (req, res) => {
      LIMIT $2 OFFSET $3`,
     [req.user.orgId, limit, offset]
   );
-  res.json({ items: rows });
+  const { rows: countRows } = await db.query(
+    'SELECT COUNT(*) AS total FROM audit_log WHERE org_id = $1',
+    [req.user.orgId]
+  );
+  res.json({ items: rows, total: Number(countRows[0]?.total ?? 0) });
 });
 
 // GET /api/admin/dashboard  — stats for the org
