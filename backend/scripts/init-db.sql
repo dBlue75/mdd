@@ -100,3 +100,17 @@ CREATE TABLE IF NOT EXISTS case_decisions (
 );
 
 CREATE INDEX IF NOT EXISTS idx_case_decisions_case_id ON case_decisions(case_id, created_at DESC);
+
+-- ── Annotations (append-only) ─────────────────────────────────────────────────
+-- Review notes added without changing the decision. Kept separate from
+-- cases.analyst_notes (latest decision's notes) so a new decision never erases them.
+CREATE TABLE IF NOT EXISTS case_annotations (
+  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  case_id     UUID        NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
+  org_id      UUID        NOT NULL REFERENCES organisations(id),
+  user_id     UUID        NOT NULL REFERENCES users(id),
+  note        TEXT        NOT NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_case_annotations_case_id ON case_annotations(case_id, created_at DESC);

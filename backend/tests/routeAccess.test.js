@@ -28,6 +28,7 @@ jest.mock('../src/models', () => ({
     list: jest.fn().mockResolvedValue({ items: [], total: 0 }),
     findById: jest.fn().mockResolvedValue(null),
     listDecisions: jest.fn().mockResolvedValue([]),
+    listAnnotations: jest.fn().mockResolvedValue([]),
     recordDecision: jest.fn().mockResolvedValue(false),
     addAnnotation: jest.fn().mockResolvedValue(false),
     dashboardStats: jest.fn().mockResolvedValue({}),
@@ -115,5 +116,44 @@ describe('privilege escalation', () => {
       .send({ decision: 'APPROVED' });
     expect(res.status).toBe(403);
     expect(Cases.recordDecision).not.toHaveBeenCalled();
+  });
+});
+
+describe('annotation routes', () => {
+  const { Cases } = require('../src/models');
+  const CASE = { id: ID, org_id: 'org-1', status: 'completed' };
+
+  afterEach(() => {
+    Cases.findById.mockReset().mockResolvedValue(null);
+    Cases.addAnnotation.mockReset().mockResolvedValue(false);
+    Cases.listAnnotations.mockReset().mockResolvedValue([]);
+  });
+
+  test('records the author of the note', async () => {
+    Cases.findById.mockResolvedValue(CASE);
+    Cases.addAnnotation.mockResolvedValue(true);
+    const res = await request(app)
+      .post(`/api/cases/${ID}/annotation`).set('x-test-role', 'manager')
+      .send({ note: '  called the merchant  ' });
+    expect(res.status).toBe(200);
+    expect(Cases.addAnnotation).toHaveBeenCalledWith(
+      ID, 'org-1', '00000000-0000-4000-8000-000000000001', 'called the merchant');
+  });
+
+  test('rejects a note over 5000 characters without writing', async () => {
+    const res = await request(app)
+      .post(`/api/cases/${ID}/annotation`).set('x-test-role', 'manager')
+      .send({ note: 'x'.repeat(5001) });
+    expect(res.status).toBe(400);
+    expect(Cases.addAnnotation).not.toHaveBeenCalled();
+  });
+
+  test('case detail includes the annotations list', async () => {
+    Cases.findById.mockResolvedValue(CASE);
+    Cases.listAnnotations.mockResolvedValue([{ id: 'a1', note: 'n' }]);
+    const res = await request(app).get(`/api/cases/${ID}`).set('x-test-role', 'analyst');
+    expect(res.status).toBe(200);
+    expect(res.body.annotations).toEqual([{ id: 'a1', note: 'n' }]);
+    expect(Cases.listAnnotations).toHaveBeenCalledWith(ID, 'org-1');
   });
 });

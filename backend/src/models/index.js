@@ -216,13 +216,29 @@ const Cases = {
     return rows;
   },
 
-  async addAnnotation(id, orgId, note) {
+  // Appends a row to case_annotations. Never touches cases.analyst_notes, which
+  // holds the latest decision's notes and is overwritten by recordDecision.
+  // The INSERT ... SELECT only inserts if the case belongs to this org.
+  async addAnnotation(id, orgId, userId, note) {
     const { rowCount } = await db.query(
-      `UPDATE cases SET analyst_notes = COALESCE(analyst_notes, '') || E'\n' || $3
-       WHERE id = $1 AND org_id = $2`,
-      [id, orgId, note]
+      `INSERT INTO case_annotations (case_id, org_id, user_id, note)
+       SELECT id, org_id, $3, $4 FROM cases WHERE id = $1 AND org_id = $2`,
+      [id, orgId, userId, note]
     );
     return rowCount > 0;
+  },
+
+  async listAnnotations(caseId, orgId) {
+    const { rows } = await db.query(
+      `SELECT a.id, a.note, a.created_at,
+              u.email AS user_email, u.name AS user_name
+       FROM case_annotations a
+       JOIN users u ON u.id = a.user_id
+       WHERE a.case_id = $1 AND a.org_id = $2
+       ORDER BY a.created_at DESC`,
+      [caseId, orgId]
+    );
+    return rows;
   },
 
   async dashboardStats(orgId) {

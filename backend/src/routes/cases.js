@@ -42,8 +42,11 @@ router.get('/', async (req, res) => {
 router.get('/:id', validateUUID, async (req, res) => {
   const c = await Cases.findById(req.params.id, req.user.orgId);
   if (!c) return res.status(404).json({ error: 'Case not found' });
-  const decisions = await Cases.listDecisions(c.id, req.user.orgId);
-  res.json({ ...c, decisions });
+  const [decisions, annotations] = await Promise.all([
+    Cases.listDecisions(c.id, req.user.orgId),
+    Cases.listAnnotations(c.id, req.user.orgId),
+  ]);
+  res.json({ ...c, decisions, annotations });
 });
 
 // GET /api/cases/:id/pdf  — download report as HTML (printed as PDF client-side)
@@ -106,11 +109,14 @@ router.post('/:id/annotation', validateUUID, requireRole('manager'), async (req,
   if (!note || typeof note !== 'string' || note.trim().length === 0) {
     return res.status(400).json({ error: 'note is required' });
   }
+  if (note.length > 5000) {
+    return res.status(400).json({ error: 'note must be at most 5000 characters' });
+  }
 
   const c = await Cases.findById(req.params.id, req.user.orgId);
   if (!c) return res.status(404).json({ error: 'Case not found' });
 
-  const updated = await Cases.addAnnotation(req.params.id, req.user.orgId, note.trim());
+  const updated = await Cases.addAnnotation(req.params.id, req.user.orgId, req.user.userId, note.trim());
   if (!updated) return res.status(404).json({ error: 'Case not found' });
 
   res.json({ message: 'Annotation added', caseId: c.id });

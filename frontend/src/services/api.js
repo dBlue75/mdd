@@ -43,6 +43,7 @@ export const casesAPI = {
   get:      (id)                   => api.get(`/cases/${id}`),
   pdfUrl:   (id)                   => `${BASE_URL}/api/cases/${id}/pdf`,
   decision: (id, decision, notes)  => api.post(`/cases/${id}/decision`, { decision, notes }),
+  annotate: (id, note)             => api.post(`/cases/${id}/annotation`, { note }),
 };
 
 export const adminAPI = {

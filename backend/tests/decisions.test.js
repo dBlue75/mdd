@@ -13,7 +13,56 @@ jest.mock('../src/config/database', () => ({
   withTransaction: (fn) => mockWithTransaction(fn),
 }));
 
+const db = require('../src/config/database');
 const { Cases } = require('../src/models');
+
+describe('Cases annotations', () => {
+  beforeEach(() => db.query.mockReset());
+
+  test('addAnnotation appends a row with the author and never touches cases.analyst_notes', async () => {
+    db.query.mockResolvedValueOnce({ rowCount: 1 });
+
+    const ok = await Cases.addAnnotation('case-1', 'org-1', 'user-1', 'called the merchant');
+
+    expect(ok).toBe(true);
+    const [sql, params] = db.query.mock.calls[0];
+    expect(sql).toMatch(/INSERT INTO case_annotations/);
+    expect(sql).not.toMatch(/analyst_notes/);
+    expect(sql).toMatch(/WHERE id = \$1 AND org_id = \$2/);
+    expect(params).toEqual(['case-1', 'org-1', 'user-1', 'called the merchant']);
+  });
+
+  test('addAnnotation returns false when the case is not in the organisation', async () => {
+    db.query.mockResolvedValueOnce({ rowCount: 0 });
+    expect(await Cases.addAnnotation('case-1', 'other-org', 'user-1', 'x')).toBe(false);
+  });
+
+  test('listAnnotations is scoped to the organisation', async () => {
+    db.query.mockResolvedValueOnce({ rows: [{ id: 'a1' }] });
+
+    const rows = await Cases.listAnnotations('case-1', 'org-1');
+
+    expect(rows).toEqual([{ id: 'a1' }]);
+    expect(db.query.mock.calls[0][0]).toMatch(/a\.case_id = \$1 AND a\.org_id = \$2/);
+    expect(db.query.mock.calls[0][1]).toEqual(['case-1', 'org-1']);
+  });
+});
+
+describe('Annotations survive decisions', () => {
+  beforeEach(() => mockClient.query.mockReset());
+  afterEach(() => mockWithTransaction.mockClear());
+
+  test('recordDecision never writes to case_annotations', async () => {
+    mockClient.query.mockResolvedValue({ rowCount: 1 });
+
+    await Cases.recordDecision('case-1', 'org-1', 'user-1', 'APPROVED', 'first');
+    await Cases.recordDecision('case-1', 'org-1', 'user-1', 'DECLINED', 'second');
+
+    for (const [sql] of mockClient.query.mock.calls) {
+      expect(sql).not.toMatch(/case_annotations/);
+    }
+  });
+});
 
 describe('Cases.recordDecision', () => {
   beforeEach(() => mockClient.query.mockReset());

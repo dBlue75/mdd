@@ -15,6 +15,9 @@ export default function CaseDetailPage() {
   const [notes,         setNotes]         = useState('');
   const [submitting,    setSubmitting]    = useState(false);
   const [decisionError, setDecisionError] = useState('');
+  const [noteText,      setNoteText]      = useState('');
+  const [noteSaving,    setNoteSaving]    = useState(false);
+  const [noteError,     setNoteError]     = useState('');
 
   useEffect(() => {
     let active = true;
@@ -64,6 +67,20 @@ export default function CaseDetailPage() {
     } catch (err) {
       setDecisionError(err.response?.data?.error || 'Failed to record decision');
     } finally { setSubmitting(false); }
+  }
+
+  async function handleAddNote() {
+    const text = noteText.trim();
+    if (!text) return;
+    setNoteSaving(true); setNoteError('');
+    try {
+      await casesAPI.annotate(id, text);
+      const res = await casesAPI.get(id);
+      setCaseData(res.data);
+      setNoteText('');
+    } catch (err) {
+      setNoteError(err.response?.data?.error || 'Failed to save note');
+    } finally { setNoteSaving(false); }
   }
 
   function openPDF() {
@@ -309,6 +326,38 @@ export default function CaseDetailPage() {
               Decision pending manager review.
             </div>
           ) : null}
+
+          {/* ── Review Notes (annotations) ─────────────────────────────────── */}
+          {(isManager || caseData.annotations?.length > 0) && (
+            <div style={{marginTop:14,background:THEME.white,border:`1px solid ${THEME.border}`,borderRadius:10,padding:'18px 22px'}}>
+              <div style={{fontSize:10,color:THEME.teal,letterSpacing:'.16em',textTransform:'uppercase',fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700,marginBottom:10}}>Review Notes</div>
+              {caseData.annotations?.length > 0 ? (
+                caseData.annotations.map(a => (
+                  <div key={a.id} style={{fontSize:12,color:THEME.charcoal,marginBottom:8,paddingLeft:10,borderLeft:`2px solid ${THEME.border}`}}>
+                    <div style={{whiteSpace:'pre-wrap'}}>{a.note}</div>
+                    <div style={{fontSize:11,color:THEME.slate,marginTop:2}}>
+                      {a.user_name || a.user_email} · {new Date(a.created_at).toLocaleString('en-IN')}
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div style={{fontSize:12,color:THEME.slate,fontStyle:'italic',marginBottom:8}}>No notes yet.</div>
+              )}
+              {isManager && (
+                <div style={{marginTop:10}}>
+                  <textarea value={noteText} onChange={e=>setNoteText(e.target.value)} rows={2} maxLength={5000} placeholder="Add a review note…"
+                    style={{width:'100%',border:`1.5px solid ${THEME.border}`,borderRadius:6,padding:'10px 12px',fontSize:13,fontFamily:'Calibri,Arial,sans-serif',color:THEME.charcoal,resize:'vertical',marginBottom:10,boxSizing:'border-box'}}/>
+                  {noteError && (
+                    <div style={{background:THEME.redBg,border:'1.5px solid #EBA9A7',borderRadius:6,padding:'8px 12px',fontSize:12,color:THEME.red,marginBottom:10}}>{noteError}</div>
+                  )}
+                  <button onClick={handleAddNote} disabled={!noteText.trim()||noteSaving}
+                    style={{padding:'8px 22px',background:(!noteText.trim()||noteSaving)?THEME.slate:THEME.teal,color:'#fff',border:'none',borderRadius:6,cursor:(!noteText.trim()||noteSaving)?'not-allowed':'pointer',fontSize:11,fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700,letterSpacing:'.1em',textTransform:'uppercase'}}>
+                    {noteSaving ? 'Saving…' : 'Add Note'}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>
