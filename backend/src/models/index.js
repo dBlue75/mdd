@@ -170,12 +170,27 @@ const Cases = {
 
   async findStuck(minutes = 10) {
     const { rows } = await db.query(
-      `SELECT id, domain, enable_monitoring FROM cases
-       WHERE status = 'processing'
-       AND processing_started_at < NOW() - ($1 * INTERVAL '1 minute')`,
+      `SELECT id, domain, enable_monitoring, reconcile_attempts FROM cases
+       WHERE (status = 'processing' AND processing_started_at < NOW() - ($1 * INTERVAL '1 minute'))
+          OR (status = 'pending'    AND created_at            < NOW() - ($1 * INTERVAL '1 minute'))`,
       [parseInt(minutes, 10)]
     );
     return rows;
+  },
+
+  async incrementReconcileAttempts(id) {
+    await db.query('UPDATE cases SET reconcile_attempts = reconcile_attempts + 1 WHERE id = $1', [id]);
+  },
+
+  // Marks a stuck case failed, but only if it is still unfinished, so a case that
+  // completed in the meantime is never overwritten.
+  async failIfUnfinished(id, errorMessage) {
+    const { rowCount } = await db.query(
+      `UPDATE cases SET status = 'failed', completed_at = NOW(), error_message = $2
+       WHERE id = $1 AND status IN ('pending', 'processing')`,
+      [id, errorMessage]
+    );
+    return rowCount > 0;
   },
 
   async setPdfKey(id, s3Key) {

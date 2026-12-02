@@ -29,10 +29,26 @@ eddQueue.on('error', (err) => {
  * @param {object} options
  * @param {boolean} options.enableMonitoring
  */
+// States in which a job is still queued or running and must be left alone.
+const LIVE_STATES = ['waiting', 'delayed', 'active', 'prioritized', 'waiting-children'];
+
+/** True if the case's job is still queued or running in BullMQ. */
+async function isJobLive(caseId) {
+  const job = await eddQueue.getJob(caseId);
+  if (!job) return false;
+  return LIVE_STATES.includes(await job.getState());
+}
+
 async function enqueueCheck(caseId, domain, options = {}) {
   // BullMQ silently ignores add() when a job with the same id still exists
-  // (e.g. a failed job kept by removeOnFail). Clear any stale one first.
+  // (e.g. a failed job kept by removeOnFail). Clear any stale one first, but
+  // never a job that is still waiting or running: removing it would only push
+  // the case to the back of the queue.
   const stale = await eddQueue.getJob(caseId);
+  if (stale && LIVE_STATES.includes(await stale.getState())) {
+    logger.info('Job is still queued or running; not re-enqueuing', { caseId });
+    return stale.id;
+  }
   if (stale) {
     try {
       await stale.remove();
@@ -48,4 +64,4 @@ async function enqueueCheck(caseId, domain, options = {}) {
   return job.id;
 }
 
-module.exports = { eddQueue, enqueueCheck };
+module.exports = { eddQueue, enqueueCheck, isJobLive };

@@ -101,6 +101,11 @@ CREATE TABLE IF NOT EXISTS case_decisions (
 
 CREATE INDEX IF NOT EXISTS idx_case_decisions_case_id ON case_decisions(case_id, created_at DESC);
 
+-- ── Stuck-job rescue ──────────────────────────────────────────────────────────
+-- How many times the reconciler has re-queued this case; capped so a site that
+-- hangs every time is not retried (and paid for) forever.
+ALTER TABLE cases ADD COLUMN IF NOT EXISTS reconcile_attempts INTEGER NOT NULL DEFAULT 0;
+
 -- ── Annotations (append-only) ─────────────────────────────────────────────────
 -- Review notes added without changing the decision. Kept separate from
 -- cases.analyst_notes (latest decision's notes) so a new decision never erases them.
