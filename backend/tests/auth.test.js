@@ -20,7 +20,6 @@ process.env.CORS_ORIGIN     = 'http://localhost:3000';
 
 const jwt = require('jsonwebtoken');
 const config = require('../src/config');
-const { authenticate } = require('../src/middleware/auth');
 
 // ── Mock database and services ────────────────────────────────────────────────
 const mockDb = {
@@ -48,6 +47,9 @@ jest.mock('../src/models', () => ({
 }));
 
 jest.mock('../src/services/authService', () => mockAuthService);
+
+// Required after the mocks above: the middleware imports ../models at load time.
+const { authenticate } = require('../src/middleware/auth');
 
 // ── Test Fixtures ─────────────────────────────────────────────────────────────
 
@@ -79,6 +81,8 @@ describe('JWT Authentication — token verification', () => {
 
   beforeEach(() => {
     nextCalled = false;
+    mockUsers.findById.mockReset();
+    mockUsers.findById.mockResolvedValue(TEST_USER);
     mockReq = { cookies: {}, headers: {} };
     mockRes = {
       status: jest.fn().mockReturnThis(),
@@ -86,11 +90,11 @@ describe('JWT Authentication — token verification', () => {
     };
   });
 
-  test('extracts JWT from httpOnly cookie (preferred)', () => {
+  test('extracts JWT from httpOnly cookie (preferred)', async () => {
     const next = jest.fn(() => { nextCalled = true; });
     mockReq.cookies.ds_jwt = TEST_TOKEN;
 
-    authenticate(mockReq, mockRes, next);
+    await authenticate(mockReq, mockRes, next);
 
     expect(next).toHaveBeenCalled();
     expect(mockReq.user).toBeDefined();
@@ -98,17 +102,17 @@ describe('JWT Authentication — token verification', () => {
     expect(mockReq.user.role).toBe('analyst');
   });
 
-  test('falls back to Authorization Bearer header if no cookie', () => {
+  test('falls back to Authorization Bearer header if no cookie', async () => {
     const next = jest.fn(() => { nextCalled = true; });
     mockReq.headers.authorization = `Bearer ${TEST_TOKEN}`;
 
-    authenticate(mockReq, mockRes, next);
+    await authenticate(mockReq, mockRes, next);
 
     expect(next).toHaveBeenCalled();
     expect(mockReq.user.userId).toBe(TEST_USER.id);
   });
 
-  test('prefers cookie over Authorization header', () => {
+  test('prefers cookie over Authorization header', async () => {
     const next = jest.fn(() => { nextCalled = true; });
     const adminToken = jwt.sign(
       { userId: 'admin-001', orgId: 'org-001', email: 'admin@test.local', role: 'admin' },
@@ -118,22 +122,22 @@ describe('JWT Authentication — token verification', () => {
     mockReq.cookies.ds_jwt = TEST_TOKEN;
     mockReq.headers.authorization = `Bearer ${adminToken}`;
 
-    authenticate(mockReq, mockRes, next);
+    await authenticate(mockReq, mockRes, next);
 
     expect(mockReq.user.role).toBe('analyst');
   });
 
-  test('rejects request with missing token', () => {
+  test('rejects request with missing token', async () => {
     const next = jest.fn();
 
-    authenticate(mockReq, mockRes, next);
+    await authenticate(mockReq, mockRes, next);
 
     expect(mockRes.status).toHaveBeenCalledWith(401);
     expect(mockRes.json).toHaveBeenCalledWith({ error: 'Authentication required' });
     expect(next).not.toHaveBeenCalled();
   });
 
-  test('rejects expired JWT', () => {
+  test('rejects expired JWT', async () => {
     const next = jest.fn();
     const expiredToken = jwt.sign(
       { userId: TEST_USER.id, orgId: TEST_USER.org_id, email: TEST_USER.email, role: 'analyst' },
@@ -143,32 +147,77 @@ describe('JWT Authentication — token verification', () => {
 
     mockReq.cookies.ds_jwt = expiredToken;
 
-    authenticate(mockReq, mockRes, next);
+    await authenticate(mockReq, mockRes, next);
 
     expect(mockRes.status).toHaveBeenCalledWith(401);
     expect(mockRes.json).toHaveBeenCalledWith({ error: 'Token expired' });
     expect(next).not.toHaveBeenCalled();
   });
 
-  test('rejects invalid/tampered JWT', () => {
+  test('rejects invalid/tampered JWT', async () => {
     const next = jest.fn();
     mockReq.cookies.ds_jwt = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.invalid.signature';
 
-    authenticate(mockReq, mockRes, next);
+    await authenticate(mockReq, mockRes, next);
 
     expect(mockRes.status).toHaveBeenCalledWith(401);
     expect(mockRes.json).toHaveBeenCalledWith({ error: 'Invalid token' });
     expect(next).not.toHaveBeenCalled();
   });
 
-  test('rejects malformed Authorization header (not Bearer)', () => {
+  test('rejects malformed Authorization header (not Bearer)', async () => {
     const next = jest.fn();
     mockReq.headers.authorization = `Basic ${TEST_TOKEN}`;
 
-    authenticate(mockReq, mockRes, next);
+    await authenticate(mockReq, mockRes, next);
 
     expect(mockRes.status).toHaveBeenCalledWith(401);
     expect(mockRes.json).toHaveBeenCalledWith({ error: 'Authentication required' });
+  });
+
+  test('rejects a valid token whose user has been deactivated', async () => {
+    const next = jest.fn();
+    mockUsers.findById.mockResolvedValue({ ...TEST_USER, is_active: false });
+    mockReq.cookies.ds_jwt = TEST_TOKEN;
+
+    await authenticate(mockReq, mockRes, next);
+
+    expect(mockRes.status).toHaveBeenCalledWith(401);
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  test('rejects a valid token whose user no longer exists', async () => {
+    const next = jest.fn();
+    mockUsers.findById.mockResolvedValue(null);
+    mockReq.cookies.ds_jwt = TEST_TOKEN;
+
+    await authenticate(mockReq, mockRes, next);
+
+    expect(mockRes.status).toHaveBeenCalledWith(401);
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  test('role comes from the database, not the token', async () => {
+    const next = jest.fn();
+    // Token still says analyst; the user has since been demoted/promoted in the DB
+    mockUsers.findById.mockResolvedValue({ ...TEST_USER, role: 'manager' });
+    mockReq.cookies.ds_jwt = TEST_TOKEN;
+
+    await authenticate(mockReq, mockRes, next);
+
+    expect(next).toHaveBeenCalled();
+    expect(mockReq.user.role).toBe('manager');
+  });
+
+  test('a database error is passed to the error handler, not swallowed', async () => {
+    const next = jest.fn();
+    const boom = new Error('db down');
+    mockUsers.findById.mockRejectedValue(boom);
+    mockReq.cookies.ds_jwt = TEST_TOKEN;
+
+    await authenticate(mockReq, mockRes, next);
+
+    expect(next).toHaveBeenCalledWith(boom);
   });
 });
 

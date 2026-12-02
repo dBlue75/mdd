@@ -36,7 +36,10 @@ const config = {
 
   jwt: {
     secret: required('JWT_SECRET'),
-    expiry: parseInt(optional('JWT_EXPIRY', '86400'), 10), // seconds
+    // Token lifetime = idle timeout. The frontend refreshes it while the user is active.
+    expiry: parseInt(optional('JWT_EXPIRY', '1800'), 10), // seconds (30 min)
+    // Hard cap on a session however active the user is.
+    maxSessionSeconds: parseInt(optional('JWT_MAX_SESSION', '43200'), 10), // 12 h
   },
 
   cors: {

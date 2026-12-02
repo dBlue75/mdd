@@ -22,6 +22,7 @@ async function login(email, password) {
     orgId:  user.org_id,
     email:  user.email,
     role:   user.role,
+    authAt: Math.floor(Date.now() / 1000), // original login time, kept across refreshes
   };
 
   const token = jwt.sign(payload, config.jwt.secret, { expiresIn: config.jwt.expiry });

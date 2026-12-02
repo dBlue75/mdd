@@ -1,6 +1,7 @@
 'use strict';
 
 const express     = require('express');
+const jwt         = require('jsonwebtoken');
 const config      = require('../config');
 const { login }   = require('../services/authService');
 const { authenticate } = require('../middleware/auth');
@@ -31,7 +32,7 @@ router.post('/login', async (req, res) => {
 
 // POST /api/auth/logout
 router.post('/logout', authenticate, (req, res) => {
-  res.clearCookie('ds_jwt', { httpOnly: true, sameSite: 'strict' });
+  res.clearCookie('ds_jwt', { httpOnly: true, secure: config.isProd, sameSite: 'strict' });
   res.json({ message: 'Logged out' });
 });
 
@@ -42,37 +43,26 @@ router.get('/me', authenticate, async (req, res) => {
   res.json({ user });
 });
 
-// POST /api/auth/refresh — refresh JWT if current token is valid and not idle
-// Enforces 30-minute idle timeout: if the current token is older than 30 minutes,
-// it is rejected and the user must login again.
+// POST /api/auth/refresh — issue a fresh token while the user is active.
+// Idle timeout: the token lives JWT_EXPIRY seconds (30 min), so a user who stops
+// calling the API is logged out when it lapses. authenticate() has already
+// confirmed the account still exists and is active.
+// Absolute limit: a session cannot be extended past JWT_MAX_SESSION since login.
 router.post('/refresh', authenticate, async (req, res) => {
-  const IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
-
-  // Check if current token is older than idle timeout (using iat claim)
-  const tokenIssuedAt = (req.user.iat || 0) * 1000; // convert from seconds to ms
-  const ageMs = Date.now() - tokenIssuedAt;
-
-  if (ageMs > IDLE_TIMEOUT_MS) {
-    return res.status(401).json({ error: 'Session idle for 30 minutes. Please login again.' });
+  const sessionAgeSec = Math.floor(Date.now() / 1000) - req.user.authAt;
+  if (sessionAgeSec > config.jwt.maxSessionSeconds) {
+    return res.status(401).json({ error: 'Session expired. Please login again.' });
   }
 
-  // Verify user still exists and is active
-  const user = await Users.findById(req.user.userId);
-  if (!user || !user.is_active) {
-    return res.status(401).json({ error: 'User account not found or inactive' });
-  }
-
-  // Issue new JWT
   const payload = {
-    userId: user.id,
-    orgId:  user.org_id,
-    email:  user.email,
-    role:   user.role,
+    userId: req.user.userId,
+    orgId:  req.user.orgId,
+    email:  req.user.email,
+    role:   req.user.role,
+    authAt: req.user.authAt,
   };
+  const newToken = jwt.sign(payload, config.jwt.secret, { expiresIn: config.jwt.expiry });
 
-  const newToken = require('jsonwebtoken').sign(payload, config.jwt.secret, { expiresIn: config.jwt.expiry });
-
-  // Update session in httpOnly cookie
   res.cookie('ds_jwt', newToken, {
     httpOnly: true,
     secure:   config.isProd,
@@ -80,7 +70,7 @@ router.post('/refresh', authenticate, async (req, res) => {
     maxAge:   config.jwt.expiry * 1000,
   });
 
-  res.json({ user: { id: user.id, email: user.email, name: user.name, role: user.role } });
+  res.json({ ok: true });
 });
 
 module.exports = router;
