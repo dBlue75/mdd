@@ -20,7 +20,14 @@ export default function GlobalStyles() {
         padding-left: ${LAYOUT.gutter}px;
         padding-right: ${LAYOUT.gutter}px;
       }
+      @keyframes mddPulse { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
+      .mdd-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 16px; }
+      .mdd-stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+      @media (max-width: ${BREAKPOINTS.desktop}px) {
+        .mdd-stat-grid { grid-template-columns: repeat(2, 1fr); }
+      }
       @media (max-width: ${BREAKPOINTS.mobile}px) {
+        .mdd-stat-grid { grid-template-columns: 1fr; }
         .mdd-container { padding-left: ${LAYOUT.gutterMobile}px; padding-right: ${LAYOUT.gutterMobile}px; }
       }
     `}</style>

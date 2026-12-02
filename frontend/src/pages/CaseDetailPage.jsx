@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { casesAPI } from '../services/api';
-import { THEME, CHECKS, RISK_COLOR, REC_COLOR, textColor } from '../constants/checks';
+import { THEME, CHECKS, textColor } from '../constants/checks';
+import PageContainer from '../components/ui/PageContainer';
 import KeyFlagItem from '../components/KeyFlagItem';
+import ResultKpis from '../components/ResultKpis';
 import StatusBadge from '../components/ui/StatusBadge';
 import Card from '../components/ui/Card';
 import SectionHeading from '../components/ui/SectionHeading';
@@ -122,7 +124,7 @@ export default function CaseDetailPage() {
   const groups  = ['Website Checks','Public Domain Checks','Additional Checks'];
 
   return (
-    <div style={{padding:'32px 32px 56px',maxWidth:1100,margin:'0 auto'}}>
+    <PageContainer style={{paddingTop:32,paddingBottom:56}}>
       <style>{`@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}} .check-row:hover{background:#EAF5F7!important}`}</style>
 
       {/* Back + header */}
@@ -176,29 +178,17 @@ export default function CaseDetailPage() {
       {result && (
         <div>
           {/* KPI cards */}
-          <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:12,marginBottom:14}}>
-            {[
-              {label:'Overall Risk',    value:result.overallRisk,    col:RISK_COLOR[result.overallRisk]||THEME.teal, large:true},
-              {label:'Recommendation',  value:disposition, col:REC_COLOR[disposition]||THEME.teal, large:false},
-              {label:'MCC Code',        value:result.mcc?.code||'—', col:THEME.teal, large:true, sub:result.mcc?.description},
-            ].map((k,i)=>(
-              <div key={i} style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderTop:`3px solid ${k.col}`,borderRadius:8,padding:'16px 18px'}}>
-                <div style={{fontSize:11,color:THEME.slateText,letterSpacing:'.16em',textTransform:'uppercase',fontWeight:700,marginBottom:8}}>{k.label}</div>
-                <div style={{fontSize:k.large?20:15,fontWeight:700,color:textColor(k.col),lineHeight:1.2}}>{k.value}</div>
-                {k.sub&&<div style={{fontSize:12,color:THEME.slateText,marginTop:4}}>{k.sub}</div>}
-              </div>
-            ))}
-          </div>
+          <ResultKpis result={result} disposition={disposition} />
 
           {/* Summary */}
-          <Card accent={THEME.teal} accentSide="left" padding="18px 22px" style={{marginBottom:14}}>
+          <Card accent={THEME.teal} accentSide="left" padding="18px 22px" style={{marginBottom:16}}>
             <SectionHeading>Executive Summary</SectionHeading>
             <p style={{margin:0,fontSize:14,color:THEME.charcoal,lineHeight:1.85}}>{result.summary}</p>
           </Card>
 
           {/* Key flags */}
           {(result.keyFlags||[]).length > 0 && (
-            <div style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderRadius:8,padding:'18px 20px',marginBottom:14}}>
+            <div style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderRadius:8,padding:'18px 20px',marginBottom:16}}>
               <SectionHeading>Key Signals</SectionHeading>
               <div style={{display:'grid',gridTemplateColumns:'repeat(2,1fr)',gap:8}}>
                 {(result.keyFlags||[]).map((f,i)=>(
@@ -210,13 +200,13 @@ export default function CaseDetailPage() {
 
           {/* Check matrix */}
           {groups.map(group=>(
-            <div key={group} style={{marginBottom:14}}>
-              <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:10}}>
+            <div key={group} style={{marginBottom:24}}>
+              <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:12}}>
                 <div style={{fontSize:14,fontWeight:700,color:THEME.tealText}}>{group}</div>
                 <div style={{flex:1,height:1,background:THEME.border}}/>
               </div>
               <div style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderRadius:10,overflow:'hidden'}}>
-                <div style={{display:'grid',gridTemplateColumns:'200px 120px 1fr',background:THEME.teal}}>
+                <div style={{display:'grid',gridTemplateColumns:'200px 176px 1fr',background:THEME.teal}}>
                   {['Check Parameter','Status','Finding'].map(h=>(
                     <div key={h} style={{padding:'10px 14px',fontSize:11,color:'#fff',fontWeight:700,letterSpacing:'.14em',textTransform:'uppercase'}}>{h}</div>
                   ))}
@@ -224,7 +214,7 @@ export default function CaseDetailPage() {
                 {CHECKS.filter(c=>c.group===group).map((ch,idx,arr)=>{
                   const c=(result.checks||{})[ch.id]||{status:'INFO',finding:'—'};
                   return (
-                    <div key={ch.id} className="check-row" style={{display:'grid',gridTemplateColumns:'200px 120px 1fr',borderBottom:idx<arr.length-1?`1px solid ${THEME.border}`:'none',background:idx%2===0?THEME.white:THEME.cream,transition:'background .15s'}}>
+                    <div key={ch.id} className="check-row" style={{display:'grid',gridTemplateColumns:'200px 176px 1fr',borderBottom:idx<arr.length-1?`1px solid ${THEME.border}`:'none',background:idx%2===0?THEME.white:THEME.cream,transition:'background .15s'}}>
                       <div style={{padding:'12px 14px',fontSize:14,fontWeight:600,color:THEME.charcoal,borderRight:`1px solid ${THEME.border}`,display:'flex',alignItems:'center'}}>{ch.label}</div>
                       <div style={{padding:'12px 14px',borderRight:`1px solid ${THEME.border}`,display:'flex',alignItems:'center'}}>
                         <StatusBadge check={c} />
@@ -354,6 +344,6 @@ export default function CaseDetailPage() {
           )}
         </div>
       )}
-    </div>
+    </PageContainer>
   );
 }

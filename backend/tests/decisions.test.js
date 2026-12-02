@@ -90,3 +90,28 @@ describe('Cases.recordDecision', () => {
     expect(mockClient.query).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('Cases.dashboardStats counts each manager decision separately', () => {
+  beforeEach(() => db.query.mockReset());
+
+  test('asks for approved, approved with conditions, declined and escalated counts, scoped to the organisation', async () => {
+    db.query.mockResolvedValueOnce({ rows: [{ total: '9', approved: '1', approved_with_conditions: '2', declined: '3', escalated: '4' }] });
+
+    const stats = await Cases.dashboardStats('org-1');
+
+    const [sql, params] = db.query.mock.calls[0];
+    expect(sql).toMatch(/analyst_decision = 'APPROVED'\)\s+AS approved,/);
+    expect(sql).toMatch(/analyst_decision = 'APPROVE_WITH_CONDITIONS'\) AS approved_with_conditions/);
+    expect(sql).toMatch(/analyst_decision = 'DECLINED'\)\s+AS declined/);
+    expect(sql).toMatch(/analyst_decision = 'ESCALATE'\)\s+AS escalated/);
+    expect(sql).toMatch(/WHERE org_id = \$1/);
+    expect(params).toEqual(['org-1']);
+    expect(stats.escalated).toBe('4');
+  });
+
+  test('plain approved no longer includes approvals with conditions', async () => {
+    db.query.mockResolvedValueOnce({ rows: [{}] });
+    await Cases.dashboardStats('org-1');
+    expect(db.query.mock.calls[0][0]).not.toMatch(/IN \('APPROVED','APPROVE_WITH_CONDITIONS'\)/);
+  });
+});

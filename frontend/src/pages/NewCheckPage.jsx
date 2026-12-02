@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { checksAPI, casesAPI } from '../services/api';
-import { THEME, CHECKS, RISK_COLOR, REC_COLOR, GROUP_META, textColor } from '../constants/checks';
+import { THEME, CHECKS, GROUP_META, textColor } from '../constants/checks';
+import PageContainer from '../components/ui/PageContainer';
 import KeyFlagItem from '../components/KeyFlagItem';
+import ResultKpis from '../components/ResultKpis';
 import StatusBadge from '../components/ui/StatusBadge';
 import Card from '../components/ui/Card';
 import SectionHeading from '../components/ui/SectionHeading';
@@ -96,9 +98,10 @@ export default function NewCheckPage() {
       <style>{`
         *{box-sizing:border-box}
         input::placeholder{color:${THEME.slateText}} input:focus{outline:none}
-        @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+        @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+        @media (prefers-reduced-motion: reduce){.fade-in{animation:none!important}}
         @keyframes shimmer{0%{background-position:-400px 0}100%{background-position:400px 0}}
-        .fade-in{animation:fadeUp .5s cubic-bezier(.22,1,.36,1) both}
+        .fade-in{animation:fadeUp .2s ease-out both}
         .skel{background:linear-gradient(90deg,${THEME.border} 25%,#E8ECEE 50%,${THEME.border} 75%);background-size:400px 100%;animation:shimmer 1.4s ease infinite;border-radius:4px}
         .run-btn:hover:not([disabled]){background:${THEME.mint}!important;box-shadow:0 4px 20px rgba(0,168,150,.35)!important}
         .run-btn:disabled{opacity:.5;cursor:not-allowed}
@@ -110,9 +113,9 @@ export default function NewCheckPage() {
       `}</style>
 
       {/* Hero / search */}
-      <div style={{background:`linear-gradient(150deg,${THEME.teal} 0%,${THEME.tealText} 100%)`,padding:'44px 40px 40px',position:'relative',overflow:'hidden'}}>
+      <div style={{background:`linear-gradient(150deg,${THEME.teal} 0%,${THEME.tealText} 100%)`,padding:'44px 0 40px',position:'relative',overflow:'hidden'}}>
         <div style={{position:'absolute',right:-80,top:-80,width:320,height:320,borderRadius:'50%',background:'rgba(255,255,255,.05)',pointerEvents:'none'}}/>
-        <div style={{position:'relative',zIndex:1,maxWidth:920,margin:'0 auto'}}>
+        <PageContainer style={{position:'relative',zIndex:1}}>
           <div style={{fontSize:11,color:'#fff',letterSpacing:'.22em',textTransform:'uppercase',marginBottom:10}}>
             BFSI Fraud Mitigation · Smart Detection · 360-Degree View
           </div>
@@ -181,11 +184,11 @@ export default function NewCheckPage() {
               </button>
             ))}
           </div>
-        </div>
+        </PageContainer>
       </div>
 
       {/* Body */}
-      <main style={{flex:1,padding:'32px 24px 56px',maxWidth:980,margin:'0 auto',width:'100%'}}>
+      <PageContainer style={{flex:1,paddingTop:32,paddingBottom:56}}>
 
         {error && (
           <div style={{background:THEME.redBg,border:'1.5px solid #EBA9A7',borderRadius:8,padding:'12px 16px',marginBottom:20,display:'flex',alignItems:'center',gap:10}}>
@@ -216,14 +219,6 @@ export default function NewCheckPage() {
           <div className="fade-in">
             <div style={{display:'flex',alignItems:'baseline',justifyContent:'space-between',marginBottom:6,flexWrap:'wrap',gap:8}}>
               <h2 style={{fontSize:20,fontWeight:700,color:THEME.tealText,margin:0}}>16-Point Compliance Framework</h2>
-              <div style={{display:'flex',alignItems:'center',gap:16}}>
-                {[[THEME.green,'LOW'],[THEME.amber,'MEDIUM'],[THEME.red,'HIGH']].map(([col,label])=>(
-                  <div key={label} style={{display:'flex',alignItems:'center',gap:6}}>
-                    <div style={{width:9,height:9,borderRadius:'50%',background:col,boxShadow:`0 0 6px ${col}70`}}/>
-                    <span style={{fontSize:12,fontWeight:700,color:textColor(col)}}>{label}</span>
-                  </div>
-                ))}
-              </div>
             </div>
             <p style={{fontSize:14,color:THEME.slateText,lineHeight:1.6,marginBottom:22,maxWidth:600}}>
               Click any check to learn what MDD looks for. Every merchant URL runs all 16 parameters simultaneously.
@@ -243,7 +238,7 @@ export default function NewCheckPage() {
                   </div>
 
                   {/* Check tiles */}
-                  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(170px,1fr))',gap:10}}>
+                  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(240px,1fr))',gap:12}}>
                     {checks.map(ch => (
                       <button
                         key={ch.id}
@@ -251,7 +246,7 @@ export default function NewCheckPage() {
                         onClick={() => setActiveCheck(ch)}
                         style={{
                           background:THEME.white, border:`1.5px solid ${THEME.border}`,
-                          borderRadius:8, padding:'14px 14px 12px',
+                          borderRadius:8, padding:'14px 14px 28px',
                           textAlign:'left', cursor:'pointer',
                           transition:'all .18s', position:'relative',
                           borderTop:`3px solid ${meta.color}`,
@@ -260,10 +255,10 @@ export default function NewCheckPage() {
                         <div style={{fontSize:11,color:textColor(meta.color),fontWeight:700,letterSpacing:'.12em',textTransform:'uppercase',marginBottom:5}}>
                           {ch.groupCode}
                         </div>
-                        <div style={{fontSize:14,fontWeight:700,color:THEME.charcoal,marginBottom:5,lineHeight:1.3}}>
+                        <div style={{fontSize:14,fontWeight:700,color:THEME.charcoal,marginBottom:6,lineHeight:1.3,minHeight:36}}>
                           {ch.label}
                         </div>
-                        <div style={{fontSize:12,color:THEME.slateText,lineHeight:1.5}}>
+                        <div style={{fontSize:12,color:THEME.slateText,lineHeight:1.5,display:'-webkit-box',WebkitLineClamp:3,WebkitBoxOrient:'vertical',overflow:'hidden'}}>
                           {ch.shortDesc}
                         </div>
                         <div style={{position:'absolute',bottom:9,right:11,fontSize:12,color:textColor(meta.color)}}>↗</div>
@@ -349,19 +344,7 @@ export default function NewCheckPage() {
             </div>
 
             {/* KPI cards */}
-            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:12,marginBottom:14}}>
-              {[
-                {label:'Overall Risk',    value:result.overallRisk,     col:RISK_COLOR[result.overallRisk]||THEME.teal, large:true,  sub:null},
-                {label:'Recommendation',  value:disposition,  col:REC_COLOR[disposition]||THEME.teal, large:false, sub:null},
-                {label:'Recommended MCC', value:result.mcc?.code||'—',  col:THEME.teal, large:true, sub:result.mcc?.description},
-              ].map((k,i)=>(
-                <div key={i} className="kpi-card" style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderTop:`3px solid ${k.col}`,borderRadius:8,padding:'16px 18px'}}>
-                  <div style={{fontSize:11,color:THEME.slateText,letterSpacing:'.16em',textTransform:'uppercase',fontWeight:700,marginBottom:10}}>{k.label}</div>
-                  <div style={{fontSize:k.large?20:15,fontWeight:700,color:textColor(k.col),lineHeight:1.2}}>{k.value}</div>
-                  {k.sub&&<div style={{fontSize:12,color:THEME.slateText,marginTop:5}}>{k.sub}</div>}
-                </div>
-              ))}
-            </div>
+            <ResultKpis result={result} disposition={disposition} />
 
             {/* Check score band */}
             <div style={{display:'flex',gap:10,marginBottom:14}}>
@@ -404,7 +387,7 @@ export default function NewCheckPage() {
                   <div style={{flex:1,height:1,background:THEME.border,marginLeft:8}}/>
                 </div>
                 <div style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderRadius:10,overflow:'hidden'}}>
-                  <div style={{display:'grid',gridTemplateColumns:'210px 130px 1fr',background:THEME.teal}}>
+                  <div style={{display:'grid',gridTemplateColumns:'210px 176px 1fr',background:THEME.teal}}>
                     {['Check Parameter','Status','Finding'].map(h=>(
                       <div key={h} style={{padding:'10px 14px',fontSize:11,color:'#fff',fontWeight:700,letterSpacing:'.14em',textTransform:'uppercase'}}>{h}</div>
                     ))}
@@ -412,7 +395,7 @@ export default function NewCheckPage() {
                   {CHECKS.filter(c=>c.group===group).map((ch,idx,arr)=>{
                     const c=(result.checks||{})[ch.id]||{status:'INFO',finding:'—'};
                     return (
-                      <div key={ch.id} className="check-row" style={{display:'grid',gridTemplateColumns:'210px 130px 1fr',borderBottom:idx<arr.length-1?`1px solid ${THEME.border}`:'none',background:idx%2===0?THEME.white:THEME.cream,transition:'background .15s'}}>
+                      <div key={ch.id} className="check-row" style={{display:'grid',gridTemplateColumns:'210px 176px 1fr',borderBottom:idx<arr.length-1?`1px solid ${THEME.border}`:'none',background:idx%2===0?THEME.white:THEME.cream,transition:'background .15s'}}>
                         <div style={{padding:'12px 14px',fontSize:14,fontWeight:600,color:THEME.charcoal,borderRight:`1px solid ${THEME.border}`,display:'flex',alignItems:'center'}}>{ch.label}</div>
                         <div style={{padding:'12px 14px',borderRight:`1px solid ${THEME.border}`,display:'flex',alignItems:'center'}}>
                           <StatusBadge check={c} />
@@ -444,7 +427,7 @@ export default function NewCheckPage() {
             )}
           </div>
         )}
-      </main>
+      </PageContainer>
     </div>
   );
 }

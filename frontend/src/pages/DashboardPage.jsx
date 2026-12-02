@@ -5,7 +5,7 @@ import { THEME, TYPE, SPACE } from '../constants/theme';
 import PageContainer from '../components/ui/PageContainer';
 import PageHeader from '../components/ui/PageHeader';
 import StatCard from '../components/ui/StatCard';
-import Card from '../components/ui/Card';
+import SectionHeading from '../components/ui/SectionHeading';
 
 export default function DashboardPage() {
   const { user } = useAuth();
@@ -27,20 +27,27 @@ export default function DashboardPage() {
         <div style={{ fontSize: TYPE.body, color: THEME.slateText }}>Loading stats…</div>
       ) : (
         <>
-          <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:14, marginBottom:SPACE.xl }}>
-            <StatCard label="Total Cases"     value={stats?.total}       accent={THEME.teal}  />
-            <StatCard label="Completed"       value={stats?.completed}   accent={THEME.green} />
-            <StatCard label="In Progress"     value={stats?.in_progress} accent={THEME.amber} />
-            <StatCard label="Failed"          value={stats?.failed}      accent={THEME.red}   />
+          <SectionHeading color={THEME.slateText}>Cases</SectionHeading>
+          <div className="mdd-stat-grid">
+            <StatCard label="Total Cases" value={stats?.total}       accent={THEME.teal}  />
+            <StatCard label="Completed"   value={stats?.completed}   accent={THEME.green} />
+            <StatCard label="In Progress" value={stats?.in_progress} accent={THEME.amber} />
+            <StatCard label="Failed"      value={stats?.failed}      accent={THEME.red}   />
           </div>
-          <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:14 }}>
-            <StatCard label="High / Critical Risk" value={stats?.high_risk}   accent={THEME.red}   sub="Requires escalation" />
-            <StatCard label="Approved"             value={stats?.approved}    accent={THEME.green} sub="Manager decisions" />
-            <StatCard label="Declined"             value={stats?.declined}    accent={THEME.red}   sub="Manager decisions" />
+
+          <SectionHeading color={THEME.slateText} style={{ marginTop: SPACE.xl }}>Manager decisions</SectionHeading>
+          <div className="mdd-stat-grid">
+            <StatCard label="Approved"                 value={stats?.approved}                 accent={THEME.green} />
+            <StatCard label="Approved with conditions" value={stats?.approved_with_conditions} accent={THEME.teal}  />
+            <StatCard label="Declined"                 value={stats?.declined}                 accent={THEME.red}   />
+            <StatCard label="Escalated"                value={stats?.escalated}                accent={THEME.amber} />
           </div>
-          <Card padding="14px 18px" style={{ marginTop: SPACE.lg, fontSize: TYPE.body, color: THEME.slateText }}>
-            Cases submitted in the last 30 days: <strong style={{ color: THEME.tealText }}>{stats?.last_30_days ?? 0}</strong>
-          </Card>
+
+          <SectionHeading color={THEME.slateText} style={{ marginTop: SPACE.xl }}>Activity</SectionHeading>
+          <div className="mdd-stat-grid">
+            <StatCard label="High / Critical risk" value={stats?.high_risk}   accent={THEME.red}  sub="Assessed as high or critical" />
+            <StatCard label="Last 30 days"         value={stats?.last_30_days} accent={THEME.teal} sub="Cases submitted" />
+          </div>
         </>
       )}
     </PageContainer>

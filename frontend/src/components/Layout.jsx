@@ -1,7 +1,8 @@
 import React from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { THEME, TYPE, SPACE, LAYOUT } from '../constants/theme';
+import { THEME, TYPE, SPACE } from '../constants/theme';
+import PageContainer from './ui/PageContainer';
 
 const ShieldIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2">
@@ -39,10 +40,10 @@ export default function Layout() {
 
       {/* Top bar */}
       <header style={{
-        background: THEME.teal, padding: `0 ${LAYOUT.gutter}px`, height: 58,
-        display: 'flex', alignItems: 'center', position: 'sticky', top: 0, zIndex: 100,
+        background: THEME.teal, height: 58, position: 'sticky', top: 0, zIndex: 100,
         boxShadow: '0 2px 16px rgba(2,128,144,.3)',
       }}>
+        <PageContainer style={{ height: '100%', display: 'flex', alignItems: 'center' }}>
         {/* Brand */}
         <div style={{ display:'flex', alignItems:'center', gap:SPACE.md }}>
           <div style={{ width:36, height:36, borderRadius:'50%', background:'rgba(255,255,255,.14)', display:'flex', alignItems:'center', justifyContent:'center' }}>
@@ -78,6 +79,7 @@ export default function Layout() {
             Logout
           </button>
         </div>
+        </PageContainer>
       </header>
 
       {/* Page content */}
@@ -86,13 +88,15 @@ export default function Layout() {
       </main>
 
       {/* Footer */}
-      <footer style={{ background:THEME.teal, padding:`14px ${LAYOUT.gutter}px`, display:'flex', justifyContent:'space-between', alignItems:'center', gap:SPACE.lg, flexWrap:'wrap' }}>
+      <footer style={{ background:THEME.teal, padding:'14px 0' }}>
+        <PageContainer style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:SPACE.lg, flexWrap:'wrap' }}>
         <span style={{ fontSize:TYPE.micro, color:'#fff', letterSpacing:'.14em', textTransform:'uppercase' }}>
           MDD · Merchant Intelligence Platform · BFSI India
         </span>
         <span style={{ fontSize:TYPE.small, color:'#fff' }}>
           MDD TRUST SCORE · Smart Detection · Risk-Based Decisions
         </span>
+        </PageContainer>
       </footer>
     </div>
   );

@@ -2,9 +2,13 @@ import React from 'react';
 import { statusFor, STATUS_MAP } from '../../constants/checks';
 import { TYPE } from '../../constants/theme';
 
-// Status pill for a check result. Pass the check object ({ status, finding }) so
-// "Not assessed" gets its own grey badge, or pass `status` alone for a plain status.
-export default function StatusBadge({ check, status, style }) {
+// Status pill. Three ways to use it:
+//   <StatusBadge check={c} />                  a check result; "Not assessed" gets its own grey badge
+//   <StatusBadge status="PASS" />              a plain status key from STATUS_MAP
+//   <StatusBadge status="FAIL" label="Failed" />  same look, custom wording (case status, risk level)
+// `pulse` replaces the icon with a pulsing dot for work still in progress
+// (the pulse keyframes live in GlobalStyles).
+export default function StatusBadge({ check, status, label, pulse = false, style }) {
   const s = check ? statusFor(check) : (STATUS_MAP[status] || STATUS_MAP.INFO);
   return (
     <span style={{
@@ -13,7 +17,10 @@ export default function StatusBadge({ check, status, style }) {
       fontSize: TYPE.micro, fontWeight: 700, letterSpacing: '.08em', whiteSpace: 'nowrap',
       textTransform: 'uppercase', ...style,
     }}>
-      {s.icon} {s.label}
+      {pulse
+        ? <span style={{ width: 6, height: 6, borderRadius: '50%', background: s.color, animation: 'mddPulse 1s ease infinite' }} />
+        : s.icon}
+      {' '}{label || s.label}
     </span>
   );
 }

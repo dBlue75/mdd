@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom';
 import { adminAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { THEME } from '../constants/checks';
+import PageContainer from '../components/ui/PageContainer';
 
 const ROLE_COLORS = {
   admin:    { color: THEME.tealText,  bg: '#E0F4F6', border: '#A8D8DD' },
@@ -87,7 +88,7 @@ export default function AdminPage() {
   }
 
   return (
-    <div style={{padding:'32px 32px 56px',maxWidth:1100,margin:'0 auto',color:THEME.charcoal}}>
+    <PageContainer style={{paddingTop:32,paddingBottom:56}}>
       <style>{`
         .admin-tab{padding:6px 18px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer;border:1.5px solid ${THEME.border};transition:all .15s;background:${THEME.white};color:${THEME.slateText}}
         .admin-tab.active{background:${THEME.teal};border-color:${THEME.teal};color:#fff}
@@ -233,6 +234,6 @@ export default function AdminPage() {
           )}
         </div>
       )}
-    </div>
+    </PageContainer>
   );
 }

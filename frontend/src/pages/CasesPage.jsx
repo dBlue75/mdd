@@ -1,34 +1,33 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { casesAPI } from '../services/api';
-import { THEME, RISK_COLOR, REC_COLOR, textColor } from '../constants/checks';
+import { THEME, REC_COLOR, textColor } from '../constants/checks';
+import StatusBadge from '../components/ui/StatusBadge';
+import PageContainer from '../components/ui/PageContainer';
+
+// Case status and risk level reuse the shared badge, mapped onto its status looks.
+const CASE_STATUS = {
+  pending:    { status: 'NOT_ASSESSED', label: 'Pending' },
+  processing: { status: 'CAUTION',      label: 'Processing', pulse: true },
+  completed:  { status: 'PASS',         label: 'Completed' },
+  failed:     { status: 'FAIL',         label: 'Failed' },
+};
+const RISK_STATUS = { LOW: 'PASS', 'MEDIUM-LOW': 'PASS', MEDIUM: 'CAUTION', HIGH: 'FAIL', CRITICAL: 'CRITICAL' };
+
+function CaseStatusBadge({ status }) {
+  const m = CASE_STATUS[status] || { status: 'INFO', label: status };
+  return <StatusBadge status={m.status} label={m.label} pulse={m.pulse} />;
+}
 
 function RiskBadge({ risk }) {
-  const col = RISK_COLOR[risk] || THEME.slate;
-  return (
-    <span style={{display:'inline-flex',alignItems:'center',gap:4,padding:'2px 8px',borderRadius:4,background:`${col}18`,color:textColor(col),fontSize:12,fontWeight:700,letterSpacing:'.08em'}}>
-      {risk || '—'}
-    </span>
-  );
+  return <StatusBadge status={RISK_STATUS[risk] || 'INFO'} label={risk} />;
 }
 
-function StatusBadge({ status }) {
-  const MAP = {
-    pending:    { col:THEME.slate, label:'Pending' },
-    processing: { col:THEME.amber, label:'Processing…' },
-    completed:  { col:THEME.green, label:'Completed' },
-    failed:     { col:THEME.red,   label:'Failed' },
-  };
-  const { col, label } = MAP[status] || { col:THEME.slate, label:status };
-  return (
-    <span style={{display:'inline-flex',alignItems:'center',gap:5,padding:'2px 8px',borderRadius:4,background:`${col}18`,color:textColor(col),fontSize:12,fontWeight:700}}>
-      {status === 'processing' && (
-        <span style={{display:'inline-block',width:6,height:6,borderRadius:'50%',background:col,animation:'pulse 1s ease infinite'}}/>
-      )}
-      {label}
-    </span>
-  );
-}
+// Long labels get a short form in the table; the full text is the tooltip.
+const REC_SHORT = { 'APPROVE WITH CONDITIONS': 'Approve w/ conditions' };
+
+// Merchant column, date column and the rest share one grid so headers line up with rows.
+const COLUMNS = 'minmax(220px,2.2fr) 130px 150px minmax(170px,1.3fr) minmax(120px,1fr) 120px';
 
 export default function CasesPage() {
   const [cases,   setCases]   = useState([]);
@@ -72,9 +71,8 @@ export default function CasesPage() {
   const page       = Math.floor(offset / LIMIT) + 1;
 
   return (
-    <div style={{padding:'32px 32px 56px',maxWidth:1100,margin:'0 auto'}}>
+    <PageContainer style={{paddingTop:32,paddingBottom:56}}>
       <style>{`
-        @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
         .case-row:hover{background:#EAF5F7!important;cursor:pointer}
         input:focus{outline:none;border-color:${THEME.teal}!important}
         .filter-btn{padding:5px 14px;border-radius:20px;border:1.5px solid ${THEME.border};background:${THEME.white};font-size:12px;color:${THEME.slateText};cursor:pointer;transition:all .2s}
@@ -123,7 +121,7 @@ export default function CasesPage() {
       {/* Table */}
       <div style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderRadius:12,overflow:'hidden'}}>
         {/* Header row */}
-        <div style={{display:'grid',gridTemplateColumns:'2fr 1fr 1fr 1fr 1fr 80px',background:THEME.teal}}>
+        <div style={{display:'grid',gridTemplateColumns:COLUMNS,background:THEME.teal}}>
           {['Domain / Merchant','Status','Overall Risk','Recommendation','Submitted By','Date'].map(h=>(
             <div key={h} style={{padding:'10px 14px',fontSize:11,color:'#fff',fontWeight:700,letterSpacing:'.12em',textTransform:'uppercase'}}>{h}</div>
           ))}
@@ -144,27 +142,27 @@ export default function CasesPage() {
         {cases.map((c, idx) => (
           <div key={c.id} className="case-row"
             onClick={() => navigate(`/cases/${c.id}`)}
-            style={{display:'grid',gridTemplateColumns:'2fr 1fr 1fr 1fr 1fr 80px',borderBottom:idx<cases.length-1?`1px solid ${THEME.border}`:'none',background:idx%2===0?THEME.white:THEME.cream,transition:'background .15s'}}>
+            style={{display:'grid',gridTemplateColumns:COLUMNS,minHeight:64,borderBottom:idx<cases.length-1?`1px solid ${THEME.border}`:'none',background:idx%2===0?THEME.white:THEME.cream,transition:'background .15s'}}>
             <div style={{padding:'12px 14px',borderRight:`1px solid ${THEME.border}`}}>
-              <div style={{fontSize:14,fontWeight:600,color:THEME.charcoal,marginBottom:2}}>{c.merchant_name || c.domain}</div>
-              {c.merchant_name && <div style={{fontSize:12,color:THEME.slateText}}>{c.domain}</div>}
+              <div style={{fontSize:14,fontWeight:c.merchant_name?600:400,color:THEME.charcoal,marginBottom:2,wordBreak:'break-word'}}>{c.merchant_name || c.domain}</div>
+              <div style={{fontSize:12,color:THEME.slateText}}>{c.merchant_name ? c.domain : (c.status==='failed' ? 'No result' : 'Awaiting result')}</div>
             </div>
             <div style={{padding:'12px 14px',borderRight:`1px solid ${THEME.border}`,display:'flex',alignItems:'center'}}>
-              <StatusBadge status={c.status}/>
+              <CaseStatusBadge status={c.status}/>
             </div>
             <div style={{padding:'12px 14px',borderRight:`1px solid ${THEME.border}`,display:'flex',alignItems:'center'}}>
               {c.overall_risk ? <RiskBadge risk={c.overall_risk}/> : <span style={{color:THEME.slateText,fontSize:12}}>—</span>}
             </div>
             <div style={{padding:'12px 14px',borderRight:`1px solid ${THEME.border}`,display:'flex',alignItems:'center'}}>
               {c.recommendation ? (
-                <span style={{fontSize:12,fontWeight:700,color:textColor(REC_COLOR[c.recommendation]||THEME.slate)}}>{c.recommendation}</span>
+                <span title={c.recommendation} style={{fontSize:12,fontWeight:700,whiteSpace:'nowrap',color:textColor(REC_COLOR[c.recommendation]||THEME.slate)}}>{REC_SHORT[c.recommendation]||c.recommendation}</span>
               ) : <span style={{color:THEME.slateText,fontSize:12}}>—</span>}
             </div>
             <div style={{padding:'12px 14px',borderRight:`1px solid ${THEME.border}`,display:'flex',alignItems:'center'}}>
               <span style={{fontSize:12,color:THEME.slateText}}>{c.user_name || c.user_email}</span>
             </div>
             <div style={{padding:'12px 14px',display:'flex',alignItems:'center'}}>
-              <span style={{fontSize:12,color:THEME.slateText}}>{new Date(c.created_at).toLocaleDateString('en-IN',{day:'2-digit',month:'short'})}</span>
+              <span style={{fontSize:12,color:THEME.slateText}}>{new Date(c.created_at).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}</span>
             </div>
           </div>
         ))}
@@ -184,6 +182,6 @@ export default function CasesPage() {
           </button>
         </div>
       )}
-    </div>
+    </PageContainer>
   );
 }
