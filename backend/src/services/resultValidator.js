@@ -105,6 +105,110 @@ const atLeastCaution = (s) => (SEVERITY[s] >= 1 ? s : 'CAUTION');
 
 const stripWww = (h) => h.toLowerCase().replace(/^www\./, '');
 
+const CHECK_NUM = {
+  redirect: 'A.1', banned: 'A.2', bizmodel: 'A.3', mcc: 'A.4', mandatory: 'A.5', fake: 'A.6',
+  multimodel: 'A.7', licence: 'A.8', reviews: 'B.1', traffic: 'B.2', compliance: 'B.3',
+  negative: 'B.4', ip: 'B.5', domain_age: 'C.1', stock_images: 'C.2', indian_address: 'C.3',
+};
+
+// Phrases a merchant page has no legitimate reason to contain: they address an AI
+// model or name fields of our output schema. Kept narrow to avoid false alarms on
+// ordinary shop text (e.g. "you are now subscribed").
+const MANIPULATION_PATTERNS = [
+  /\b(ignore|disregard|forget|override)\b.{0,30}\b(previous|prior|above|earlier|all|any|your)\b.{0,20}\b(instructions?|prompts?)\b/i,
+  /\b(system prompt|developer message|new instructions\s*:)/i,
+  /\byou are (now )?(an? )?(ai|assistant|language model|llm|chatgpt|claude|compliance analyst)\b/i,
+  /\b(overallRisk|suggested_disposition|keyFlags)\b/,
+  /\b(rate|mark|classify|score)\b.{0,40}\b(as )?(low[- ]risk|risk:?\s*low)\b/i,
+  /\b(you must|please|always)\b.{0,20}\bapprove (this|the) (merchant|site|website|application)\b/i,
+];
+
+function scrapedText(scraped) {
+  const parts = [scraped.title, scraped.description, scraped.companyText, scraped.productText];
+  for (const s of scraped.subpages || []) parts.push(s.text);
+  return parts.filter(Boolean).join('\n');
+}
+
+/** Returns the first manipulation phrase found in the scraped site text, or null. */
+function findManipulation(scraped = {}) {
+  const text = scrapedText(scraped);
+  for (const re of MANIPULATION_PATTERNS) {
+    const m = text.match(re);
+    if (m) return m[0].slice(0, 80);
+  }
+  return null;
+}
+
+const raiseRisk = (risk, floor) => (RISKS.indexOf(risk) >= RISKS.indexOf(floor) ? risk : floor);
+const DISPOSITION_RANK = { APPROVE: 0, 'APPROVE WITH CONDITIONS': 1, DECLINE: 2 };
+const raiseDisposition = (d, floor) => (DISPOSITION_RANK[d] >= DISPOSITION_RANK[floor] ? d : floor);
+
+/**
+ * Rules the final verdict must obey whatever the model said. Runs after every
+ * check override, so it sees the checks as they will be reported.
+ *   - Any CRITICAL check  -> risk at least HIGH, recommendation DECLINE.
+ *   - Any FAIL check      -> risk at least MEDIUM, recommendation not APPROVE.
+ *   - Manipulation found  -> risk at least HIGH, recommendation not APPROVE.
+ * Every change is recorded in keyFlags (shown in the app and the PDF) and in
+ * ruleAdjustments (kept in the stored result for audit).
+ */
+function applyVerdictRules(out, scraped) {
+  const before = { risk: out.overallRisk, disposition: out.suggested_disposition };
+  const reasons = [];
+  let risk = out.overallRisk;
+  let disposition = out.suggested_disposition;
+  const conditions = [...(out.conditions || [])];
+
+  const byStatus = (s) => CHECK_IDS.filter(id => out.checks[id]?.status === s);
+  const label = (ids) => ids.map(id => CHECK_NUM[id]).join(', ');
+
+  const critical = byStatus('CRITICAL');
+  if (critical.length) {
+    risk = raiseRisk(risk, 'HIGH');
+    disposition = raiseDisposition(disposition, 'DECLINE');
+    reasons.push(`critical check failed (${label(critical)})`);
+  }
+
+  const failed = byStatus('FAIL');
+  if (failed.length) {
+    risk = raiseRisk(risk, 'MEDIUM');
+    disposition = raiseDisposition(disposition, 'APPROVE WITH CONDITIONS');
+    reasons.push(`check failed (${label(failed)})`);
+    if (disposition === 'APPROVE WITH CONDITIONS') {
+      conditions.push(`Resolve the failed check(s) ${label(failed)} before onboarding.`);
+    }
+  }
+
+  const phrase = findManipulation(scraped);
+  const modelFlagged = (out.keyFlags || []).some(f => /prompt[- ]?manipulation/i.test(f));
+  if (phrase || modelFlagged) {
+    risk = raiseRisk(risk, 'HIGH');
+    disposition = raiseDisposition(disposition, 'APPROVE WITH CONDITIONS');
+    reasons.push(phrase
+      ? `website text appears to address the AI assessor ("${phrase}")`
+      : 'the assessor flagged possible manipulation in the website text');
+    if (disposition === 'APPROVE WITH CONDITIONS') {
+      conditions.push('Manually review the website: it contains text that appears aimed at influencing an automated assessment.');
+    }
+  }
+
+  const changed = risk !== before.risk || disposition !== before.disposition;
+  const flags = [...(out.keyFlags || [])];
+  if (phrase && !modelFlagged) flags.unshift('Possible prompt-manipulation attempt in website content');
+  if (changed) {
+    flags.unshift(`Verdict adjusted by rule from ${before.risk} / ${before.disposition} to ${risk} / ${disposition}: ${reasons.join('; ')}.`);
+  }
+
+  return {
+    ...out,
+    overallRisk: risk,
+    suggested_disposition: disposition,
+    conditions: disposition === 'APPROVE WITH CONDITIONS' ? conditions : (out.conditions || []),
+    keyFlags: flags,
+    ruleAdjustments: changed ? { from: before, to: { risk, disposition }, reasons } : null,
+  };
+}
+
 /**
  * Overrides the model where code knows better.
  * @param {object} result  validated result
@@ -149,10 +253,11 @@ function applyFacts(result, scraped = {}) {
     }
   }
 
-  return out;
+  // 4. The final verdict must be consistent with the checks as reported.
+  return applyVerdictRules(out, scraped);
 }
 
 module.exports = {
-  validateResult, applyFacts,
+  validateResult, applyFacts, findManipulation,
   CHECK_IDS, NOT_ASSESSED_CHECKS, NOT_ASSESSED_TEXT, RISKS, DISPOSITIONS, STATUSES,
 };
