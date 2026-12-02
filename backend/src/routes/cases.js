@@ -41,7 +41,8 @@ router.get('/', async (req, res) => {
 router.get('/:id', validateUUID, async (req, res) => {
   const c = await Cases.findById(req.params.id, req.user.orgId);
   if (!c) return res.status(404).json({ error: 'Case not found' });
-  res.json(c);
+  const decisions = await Cases.listDecisions(c.id, req.user.orgId);
+  res.json({ ...c, decisions });
 });
 
 // GET /api/cases/:id/pdf  — download report as HTML (printed as PDF client-side)
@@ -83,12 +84,18 @@ router.post('/:id/decision', validateUUID, requireRole('manager'), async (req, r
     return res.status(400).json({ error: `decision must be one of: ${VALID_DECISIONS.join(', ')}` });
   }
 
+  if (notes !== undefined && notes !== null && (typeof notes !== 'string' || notes.length > 5000)) {
+    return res.status(400).json({ error: 'notes must be text of at most 5000 characters' });
+  }
+
   const c = await Cases.findById(req.params.id, req.user.orgId);
   if (!c) return res.status(404).json({ error: 'Case not found' });
 
-  const updated = await Cases.recordDecision(req.params.id, req.user.orgId, decision, notes);
+  const updated = await Cases.recordDecision(req.params.id, req.user.orgId, req.user.userId, decision, notes);
   if (!updated) return res.status(404).json({ error: 'Case not found' });
 
+  // Written to the audit log by auditLog(); notes are kept in case_decisions only.
+  res.locals.auditExtra = { decision };
   res.json({ message: 'Decision recorded', caseId: c.id, decision });
 });
 

@@ -20,9 +20,9 @@ function auditLog(req, res, next) {
         req.user.orgId,
         req.user.userId,
         action,
-        req.params?.id ? 'resource' : null,
+        req.params?.id ? (req.baseUrl.split('/').pop() || 'resource') : null,
         req.params?.id || null,
-        JSON.stringify({ statusCode: res.statusCode, query: req.query }),
+        JSON.stringify({ statusCode: res.statusCode, query: req.query, ...res.locals.auditExtra }),
         req.ip || req.connection?.remoteAddress,
         req.headers['user-agent'] || null,
       ]

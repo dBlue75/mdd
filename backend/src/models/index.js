@@ -182,13 +182,38 @@ const Cases = {
     await db.query('UPDATE cases SET pdf_s3_key = $2 WHERE id = $1', [id, s3Key]);
   },
 
-  async recordDecision(id, orgId, decision, notes) {
-    const { rowCount } = await db.query(
-      `UPDATE cases SET analyst_decision = $3, analyst_notes = $4
-       WHERE id = $1 AND org_id = $2`,
-      [id, orgId, decision, notes || null]
+  // Appends to case_decisions (history) and updates the latest-decision columns
+  // on cases, in one transaction. Returns false if the case is not in this org.
+  async recordDecision(id, orgId, userId, decision, notes) {
+    return db.withTransaction(async (client) => {
+      const { rowCount } = await client.query(
+        `UPDATE cases
+         SET analyst_decision = $3, analyst_notes = $4,
+             analyst_decided_by = $5, analyst_decided_at = NOW()
+         WHERE id = $1 AND org_id = $2`,
+        [id, orgId, decision, notes || null, userId]
+      );
+      if (rowCount === 0) return false;
+      await client.query(
+        `INSERT INTO case_decisions (case_id, org_id, user_id, decision, notes)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [id, orgId, userId, decision, notes || null]
+      );
+      return true;
+    });
+  },
+
+  async listDecisions(caseId, orgId) {
+    const { rows } = await db.query(
+      `SELECT d.id, d.decision, d.notes, d.created_at,
+              u.email AS user_email, u.name AS user_name
+       FROM case_decisions d
+       JOIN users u ON u.id = d.user_id
+       WHERE d.case_id = $1 AND d.org_id = $2
+       ORDER BY d.created_at DESC`,
+      [caseId, orgId]
     );
-    return rowCount > 0;
+    return rows;
   },
 
   async addAnnotation(id, orgId, note) {

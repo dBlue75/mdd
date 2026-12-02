@@ -81,3 +81,22 @@ CREATE TABLE IF NOT EXISTS audit_log (
 CREATE INDEX IF NOT EXISTS idx_audit_log_org_id     ON audit_log(org_id);
 CREATE INDEX IF NOT EXISTS idx_audit_log_user_id    ON audit_log(user_id);
 CREATE INDEX IF NOT EXISTS idx_audit_log_created_at ON audit_log(created_at DESC);
+
+-- ── Decision history (append-only) ────────────────────────────────────────────
+-- cases.analyst_decision always holds the latest decision for quick display;
+-- every decision ever made is kept here with who made it and when.
+ALTER TABLE cases ADD COLUMN IF NOT EXISTS analyst_decided_by UUID REFERENCES users(id);
+ALTER TABLE cases ADD COLUMN IF NOT EXISTS analyst_decided_at TIMESTAMPTZ;
+
+CREATE TABLE IF NOT EXISTS case_decisions (
+  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  case_id     UUID        NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
+  org_id      UUID        NOT NULL REFERENCES organisations(id),
+  user_id     UUID        NOT NULL REFERENCES users(id),
+  decision    VARCHAR(30) NOT NULL
+                CHECK (decision IN ('APPROVED', 'DECLINED', 'ESCALATE', 'APPROVE_WITH_CONDITIONS')),
+  notes       TEXT,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_case_decisions_case_id ON case_decisions(case_id, created_at DESC);

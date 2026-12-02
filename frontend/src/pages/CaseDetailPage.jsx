@@ -264,6 +264,18 @@ export default function CaseDetailPage() {
                       <span style={{fontSize:13,color:DS.charcoal,borderLeft:`2px solid ${dm.border}`,paddingLeft:12}}>{caseData.analyst_notes}</span>
                     )}
                   </div>
+                  {caseData.decisions?.length > 0 && (
+                    <div style={{marginTop:12,paddingTop:10,borderTop:`1px solid ${dm.border}`}}>
+                      <div style={{fontSize:10,color:DS.slate,letterSpacing:'.14em',textTransform:'uppercase',fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700,marginBottom:6}}>Decision history</div>
+                      {caseData.decisions.map(d => (
+                        <div key={d.id} style={{fontSize:12,color:DS.charcoal,marginBottom:4}}>
+                          <strong>{(DECISION_MAP[d.decision] || {label:d.decision}).label}</strong>
+                          {' '}by {d.user_name || d.user_email} on {new Date(d.created_at).toLocaleString('en-IN')}
+                          {d.notes ? ` — ${d.notes}` : ''}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               );
             })()
