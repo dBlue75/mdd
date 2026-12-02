@@ -10,8 +10,9 @@ const connection = new IORedis(config.redis.url, { maxRetriesPerRequest: null })
 const eddQueue = new Queue('edd-checks', {
   connection,
   defaultJobOptions: {
-    attempts:    2,
-    backoff:     { type: 'exponential', delay: 2000 },
+    // The LLM call already retries internally and the reconciler re-queues genuinely
+    // stuck cases, so a queue-level retry would only repeat the scrape and the paid call.
+    attempts:    1,
     removeOnComplete: { count: 200 },
     removeOnFail:     { count: 100 },
   },

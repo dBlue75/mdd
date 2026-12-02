@@ -57,7 +57,7 @@ export default function NewCheckPage() {
               resolve();
             } else if (data.status === 'failed') {
               clearInterval(pollRef.current);
-              reject(new Error('Invalid Input'));
+              reject(new Error(data.error_message || 'Analysis failed'));
             } else if (attempts >= MAX_ATTEMPTS) {
               clearInterval(pollRef.current);
               reject(new Error('Analysis timed out'));
@@ -70,7 +70,7 @@ export default function NewCheckPage() {
       });
 
     } catch (err) {
-      setError('Invalid Input');
+      setError(err.response?.data?.error || err.message || 'Something went wrong. Please try again.');
     } finally {
       setLoading(false);
     }

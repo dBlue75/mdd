@@ -23,26 +23,23 @@ async function seed() {
   await db.query(sql);
   logger.info('Schema applied');
 
-  // Create org (idempotent)
-  const orgResult = await db.query(
-    `INSERT INTO organisations (name, plan)
-     VALUES ($1, $2)
-     ON CONFLICT DO NOTHING
-     RETURNING id`,
-    [SEED_ORG.name, SEED_ORG.plan]
-  );
-
+  // Create org (idempotent). organisations.name has no unique constraint, so look
+  // it up first instead of relying on ON CONFLICT, which never fires here.
   let orgId;
-  if (orgResult.rows[0]) {
-    orgId = orgResult.rows[0].id;
-    logger.info(`Organisation created: ${SEED_ORG.name} (${orgId})`);
-  } else {
-    const existing = await db.query(
-      'SELECT id FROM organisations WHERE name = $1 LIMIT 1',
-      [SEED_ORG.name]
-    );
-    orgId = existing.rows[0]?.id;
+  const existing = await db.query(
+    'SELECT id FROM organisations WHERE name = $1 LIMIT 1',
+    [SEED_ORG.name]
+  );
+  if (existing.rows[0]) {
+    orgId = existing.rows[0].id;
     logger.info(`Organisation already exists: ${orgId}`);
+  } else {
+    const created = await db.query(
+      'INSERT INTO organisations (name, plan) VALUES ($1, $2) RETURNING id',
+      [SEED_ORG.name, SEED_ORG.plan]
+    );
+    orgId = created.rows[0].id;
+    logger.info(`Organisation created: ${SEED_ORG.name} (${orgId})`);
   }
 
   // Create users

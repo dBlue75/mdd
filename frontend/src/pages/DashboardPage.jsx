@@ -54,8 +54,8 @@ export default function DashboardPage() {
           </div>
           <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:14 }}>
             <StatCard label="High / Critical Risk" value={stats?.high_risk}   color={DS.red}   subLabel="Requires escalation" />
-            <StatCard label="Approved"             value={stats?.approved}    color={DS.green} subLabel="APPROVE decisions" />
-            <StatCard label="Declined"             value={stats?.declined}    color={DS.red}   subLabel="DECLINE decisions" />
+            <StatCard label="Approved"             value={stats?.approved}    color={DS.green} subLabel="Manager decisions" />
+            <StatCard label="Declined"             value={stats?.declined}    color={DS.red}   subLabel="Manager decisions" />
           </div>
           <div style={{ marginTop:16, background:DS.white, border:`1px solid ${DS.border}`, borderRadius:8, padding:'14px 18px', fontSize:13, color:DS.slate }}>
             Cases submitted in the last 30 days: <strong style={{ color:DS.teal }}>{stats?.last_30_days ?? 0}</strong>

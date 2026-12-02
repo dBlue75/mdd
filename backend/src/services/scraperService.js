@@ -315,15 +315,20 @@ function extractStructured(html) {
  */
 function extractLinks(html, baseUrl) {
   const $ = cheerio.load(html);
-  const domain = new URL(baseUrl).hostname;
+  const bare = (h) => h.toLowerCase().replace(/^www\./, '');
+  const domain = bare(new URL(baseUrl).hostname);
   const links = [];
 
   $('a[href]').each((_, el) => {
     const href = $(el).attr('href');
     if (!href) return;
     try {
-      const abs = new URL(href, baseUrl).href;
-      if (abs.includes(domain) && links.length < 50) links.push(abs);
+      const u = new URL(href, baseUrl);
+      // Same site only: exact host or a subdomain of it. A substring test would also
+      // accept links such as https://evil.test/?ref=shop.example.com
+      const host = bare(u.hostname);
+      const sameSite = host === domain || host.endsWith('.' + domain);
+      if ((u.protocol === 'http:' || u.protocol === 'https:') && sameSite && links.length < 50) links.push(u.href);
     } catch { /* ignore malformed */ }
   });
 

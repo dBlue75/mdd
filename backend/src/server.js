@@ -51,26 +51,27 @@ app.use(morgan('short', {
 }));
 
 // ── Rate Limiting ─────────────────────────────────────────────────────────────
-// Skipped in development — only enforce in production
-if (config.env === 'production') {
-  app.use('/api/auth/login', rateLimit({
-    windowMs: 5 * 60 * 1000,
-    max:      5,
-    message:  { error: 'Too many login attempts. Try again in 5 minutes.' },
-  }));
+// Always on. Development gets 10x looser limits so local work is not blocked,
+// but brute-force protection is never switched off.
+const scale = config.env === 'production' ? 1 : 10;
 
-  app.use('/api/checks', rateLimit({
-    windowMs: 60 * 60 * 1000,
-    max:      20,
-    message:  { error: 'Too many EDD checks. Limit: 20 per hour.' },
-  }));
+app.use('/api/auth/login', rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max:      5 * scale,
+  message:  { error: 'Too many login attempts. Try again in 5 minutes.' },
+}));
 
-  app.use('/api', rateLimit({
-    windowMs: 60 * 1000,
-    max:      200,
-    message:  { error: 'Too many requests' },
-  }));
-}
+app.use('/api/checks', rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max:      20 * scale,
+  message:  { error: 'Too many EDD checks. Limit: 20 per hour.' },
+}));
+
+app.use('/api', rateLimit({
+  windowMs: 60 * 1000,
+  max:      200 * scale,
+  message:  { error: 'Too many requests' },
+}));
 
 // ── Routes ────────────────────────────────────────────────────────────────────
 app.use('/api', routes);

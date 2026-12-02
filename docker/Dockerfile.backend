@@ -32,6 +32,8 @@ COPY --from=builder --chown=nodejs:nodejs /app/node_modules ./node_modules
 # Copy application code
 COPY --chown=nodejs:nodejs backend/src ./src
 COPY --chown=nodejs:nodejs backend/package.json ./package.json
+# Reference data (MCC codes) read by mccService at ../../data
+COPY --chown=nodejs:nodejs data ./data
 
 # Set environment variables (can be overridden at runtime)
 ENV NODE_ENV=production \

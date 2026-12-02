@@ -104,13 +104,21 @@ function detailedSection(checks, checkData, partLabel) {
   }).join('');
 }
 
-function buildHtml(result) {
+/**
+ * @param {object} result  analysis result
+ * @param {object} [opts]   { caseId, completedAt } - makes the reference number and
+ *                          report date stable across downloads
+ */
+function buildHtml(result, opts = {}) {
   const checkData = result.checks || {};
   const md        = result.merchantDetails || {};
 
-  const generated = new Date().toLocaleDateString('en-IN', { day:'2-digit', month:'long', year:'numeric' });
-  const year      = new Date().getFullYear();
-  const refNum    = `DDR-${year}-${String(Math.floor(Math.random() * 900000) + 100000)}`;
+  const reportDate = opts.completedAt ? new Date(opts.completedAt) : new Date();
+  const generated  = reportDate.toLocaleDateString('en-IN', { day:'2-digit', month:'long', year:'numeric' });
+  const year       = reportDate.getFullYear();
+  const refNum     = opts.caseId
+    ? `DDR-${year}-${String(opts.caseId).replace(/-/g, '').slice(0, 8).toUpperCase()}`
+    : `DDR-${year}-${String(Math.floor(Math.random() * 900000) + 100000)}`;
 
   const rCol   = RISK_COLOR[result.overallRisk] || DS.teal;
   const recCol = REC_COLOR[result.suggested_disposition || result.recommendation] || DS.teal;

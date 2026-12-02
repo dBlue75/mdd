@@ -233,8 +233,8 @@ const Cases = {
          COUNT(*) FILTER (WHERE status = 'failed')                AS failed,
          COUNT(*) FILTER (WHERE status IN ('pending','processing')) AS in_progress,
          COUNT(*) FILTER (WHERE overall_risk IN ('HIGH','CRITICAL'))   AS high_risk,
-         COUNT(*) FILTER (WHERE recommendation = 'APPROVE')         AS approved,
-         COUNT(*) FILTER (WHERE recommendation = 'DECLINE')         AS declined,
+         COUNT(*) FILTER (WHERE analyst_decision IN ('APPROVED','APPROVE_WITH_CONDITIONS')) AS approved,
+         COUNT(*) FILTER (WHERE analyst_decision = 'DECLINED')                AS declined,
          COUNT(*) FILTER (WHERE created_at >= NOW() - INTERVAL '30 days') AS last_30_days
        FROM cases
        WHERE org_id = $1`,

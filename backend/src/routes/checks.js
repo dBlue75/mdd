@@ -24,8 +24,9 @@ router.post('/', async (req, res) => {
 
   // Per-user rate limit: 10 EDD submissions per hour
   const rateKey = `edd:ratelimit:user:${req.user.userId}`;
-  const count   = await redis.incr(rateKey);
-  if (count === 1) await redis.expire(rateKey, WINDOW_SEC);
+  // INCR + EXPIRE NX in one atomic transaction: a crash between the two can no
+  // longer leave a counter that never expires.
+  const [[, count]] = await redis.multi().incr(rateKey).expire(rateKey, WINDOW_SEC, 'NX').exec();
   if (count > USER_LIMIT) {
     return res.status(429).json({ error: `EDD submission limit reached. You may submit up to ${USER_LIMIT} checks per hour.` });
   }

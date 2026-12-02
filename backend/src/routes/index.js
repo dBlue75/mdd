@@ -16,9 +16,9 @@ router.get('/analytics/dashboard', require('../middleware/auth').authenticate, a
 });
 
 // MCC lookup
-router.get('/mcc/search', async (req, res) => {
+router.get('/mcc/search', require('../middleware/auth').authenticate, async (req, res) => {
   const { q } = req.query;
-  if (!q) return res.json({ results: [] });
+  if (!q || typeof q !== 'string') return res.json({ results: [] });
   const { search } = require('../services/mccService');
   res.json({ results: search(q) });
 });

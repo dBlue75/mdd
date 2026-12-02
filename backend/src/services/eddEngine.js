@@ -33,7 +33,9 @@ async function runEDD(caseId, domain, options = {}) {
     // letting the model write a report from nothing.
     if (!scraped.statusCode || (!scraped.companyText && !scraped.productText && !scraped.title)) {
       const reason = scraped.error || 'no readable content';
-      throw new Error(`Could not read the merchant website (${reason}). Check the domain and try again.`);
+      const e = new Error(`Could not read the merchant website (${reason}). Check the domain and try again.`);
+      e.userSafe = true;
+      throw e;
     }
     const scrapedContent = scraper.formatForPrompt(scraped);
 
@@ -63,9 +65,8 @@ async function runEDD(caseId, domain, options = {}) {
 
     return result;
   } catch (err) {
-    const safeMsg = /api.key|authentication|unauthorized|401|invalid x-api/i.test(err.message)
-      ? 'Invalid Input'
-      : (err.message || 'Analysis failed');
+    // Only deliberately safe messages reach the case record; everything else is generic.
+    const safeMsg = err.userSafe ? err.message : 'Analysis could not be completed. Please try again.';
     await Cases.setFailed(caseId, safeMsg);
     logger.error('EDD pipeline failed', { caseId, error: err.message });
     throw err;

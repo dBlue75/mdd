@@ -6,6 +6,7 @@ const { authenticate } = require('../middleware/auth');
 const { requireRole } = require('../middleware/rbac');
 const { auditLog }   = require('../middleware/audit');
 const { Cases }      = require('../models');
+const { intParam }   = require('../utils/params');
 const { buildHtml }  = require('../services/pdfService');
 
 const router = express.Router();
@@ -21,10 +22,10 @@ function validateUUID(req, res, next) {
 
 // GET /api/cases  — list cases for the org (paginated)
 router.get('/', async (req, res) => {
-  const limit  = Math.min(parseInt(req.query.limit  || '20', 10), 100);
-  const offset = parseInt(req.query.offset || '0', 10);
-  const status = req.query.status || null;
-  const search = req.query.search || null;
+  const limit  = intParam(req.query.limit,  { def: 20, min: 1, max: 100 });
+  const offset = intParam(req.query.offset, { def: 0,  min: 0 });
+  const status = typeof req.query.status === 'string' ? req.query.status : null;
+  const search = typeof req.query.search === 'string' ? req.query.search.slice(0, 100) : null;
 
   const result = await Cases.list({
     orgId: req.user.orgId,
@@ -58,7 +59,7 @@ router.get('/:id/pdf', validateUUID, async (req, res) => {
   if (!result) return res.status(404).json({ error: 'Report data not available' });
 
   // Return printable HTML with auto-print so browser opens Save-as-PDF dialog
-  const baseHtml = buildHtml(result);
+  const baseHtml = buildHtml(result, { caseId: c.id, completedAt: c.completed_at });
   // Per-response nonce: only our own print script may run; injected scripts are blocked.
   const nonce = crypto.randomBytes(16).toString('base64');
   const html = baseHtml.replace(

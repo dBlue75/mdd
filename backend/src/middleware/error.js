@@ -13,7 +13,10 @@ class AppError extends Error {
 // eslint-disable-next-line no-unused-vars
 function errorHandler(err, req, res, next) {
   const status  = err.statusCode || 500;
-  const message = err.message    || 'Internal server error';
+  // Only deliberate AppErrors and 4xx errors carry a user-safe message. Anything
+  // else (database, library, bugs) is logged in full but never shown to the client.
+  const safe    = err.name === 'AppError' || status < 500;
+  const message = safe ? (err.message || 'Request failed') : 'Internal server error';
 
   if (status >= 500) {
     logger.error('Unhandled error', {

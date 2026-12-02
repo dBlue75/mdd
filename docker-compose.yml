@@ -17,7 +17,8 @@ services:
       POSTGRES_DB: ${DB_NAME:-ds_authenticate}
       POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=en_US.UTF-8"
     ports:
-      - "5432:5432"
+      # Bound to localhost only: the DB must not be reachable from other machines
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./backend/scripts/init-db.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
@@ -34,7 +35,7 @@ services:
     image: redis:7-alpine
     container_name: ds-auth-redis
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     command: redis-server --appendonly yes
     volumes:
       - redis_data:/data
@@ -57,10 +58,10 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-    # Load secrets: requiredApiKeys (local-only, gitignored) takes precedence over backend/.env
+    # Later files win: requiredApiKeys (local-only, gitignored) overrides backend/.env
     env_file:
-      - ./requiredApiKeys
       - ./backend/.env
+      - ./requiredApiKeys
     environment:
       # These override / supplement backend/.env values
       NODE_ENV: development
@@ -81,7 +82,7 @@ services:
       MAX_CONCURRENT_CHECKS: 10
       ENABLE_PDF_GENERATION: false
     ports:
-      - "5001:5000"
+      - "127.0.0.1:5001:5000"
     volumes:
       - ./backend/src:/app/src:cached
       - ./backend/scripts:/app/scripts:ro
@@ -108,9 +109,8 @@ services:
     environment:
       NODE_ENV: development
       # VITE_API_BASE_URL intentionally NOT set — Vite proxy handles /api → ds-auth-backend:5000
-      VITE_ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     volumes:
       - ./frontend:/app:cached
       - /app/node_modules

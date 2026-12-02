@@ -7,10 +7,12 @@ const { auditLog }      = require('../middleware/audit');
 const { createUser }    = require('../services/authService');
 const { Users, Cases }  = require('../models');
 const db                = require('../config/database');
+const { intParam }      = require('../utils/params');
 
 const router = express.Router();
 router.use(authenticate, requireRole('manager'), auditLog);
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // GET /api/admin/users  — list all users in the org
@@ -22,11 +24,21 @@ router.get('/users', async (req, res) => {
 // POST /api/admin/users  — create a new user (admin only)
 router.post('/users', requireRole('admin'), async (req, res) => {
   const { email, password, name, role } = req.body;
-  if (!email || !password) {
+  if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
     return res.status(400).json({ error: 'email and password are required' });
+  }
+  if (!EMAIL_RE.test(email) || email.length > 255) {
+    return res.status(400).json({ error: 'Invalid email address' });
+  }
+  // Minimum policy for accounts handling compliance data
+  if (password.length < 12 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+    return res.status(400).json({ error: 'Password must be at least 12 characters and include a letter and a number' });
   }
   if (!['analyst', 'manager', 'admin'].includes(role)) {
     return res.status(400).json({ error: 'Invalid role' });
+  }
+  if (name !== undefined && (typeof name !== 'string' || name.length > 255)) {
+    return res.status(400).json({ error: 'name must be text of at most 255 characters' });
   }
 
   const existing = await Users.findByEmail(email);
@@ -37,7 +49,7 @@ router.post('/users', requireRole('admin'), async (req, res) => {
     email,
     password,
     name,
-    role: role || 'analyst',
+    role,
   });
 
   res.status(201).json({ user });
@@ -60,8 +72,8 @@ router.delete('/users/:id', requireRole('admin'), async (req, res) => {
 
 // GET /api/admin/audit-log  — full audit log (admin only)
 router.get('/audit-log', requireRole('admin'), async (req, res) => {
-  const limit  = Math.min(parseInt(req.query.limit  || '50', 10), 200);
-  const offset = parseInt(req.query.offset || '0', 10);
+  const limit  = intParam(req.query.limit,  { def: 50, min: 1, max: 200 });
+  const offset = intParam(req.query.offset, { def: 0,  min: 0 });
 
   const { rows } = await db.query(
     `SELECT al.*, u.email as user_email
