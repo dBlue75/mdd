@@ -256,6 +256,12 @@ describe('POST /api/auth/login', () => {
     ['no body', {}],
     ['email only', { email: 'analyst@test.local' }],
     ['password only', { password: 'x' }],
+    ['email as an object', { email: { $ne: '' }, password: 'x' }],
+    ['email as an array', { email: ['a@test.local'], password: 'x' }],
+    ['password as a number', { email: 'analyst@test.local', password: 12345 }],
+    ['password as an object', { email: 'analyst@test.local', password: { a: 1 } }],
+    ['an over-long email', { email: `${'a'.repeat(250)}@test.local`, password: 'x' }],
+    ['an over-long password', { email: 'analyst@test.local', password: 'x'.repeat(1025) }],
   ])('returns 400 for %s and never calls the login service', async (_label, body) => {
     const res = await request(buildApp()).post('/api/auth/login').send(body);
     expect(res.status).toBe(400);

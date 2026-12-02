@@ -12,8 +12,13 @@ const router = express.Router();
 // POST /api/auth/login
 router.post('/login', async (req, res) => {
   const { email, password } = req.body;
-  if (!email || !password) {
+  // Must be non-empty text: an object or array here would otherwise crash the
+  // login service (email.toLowerCase) and surface as a 500.
+  if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
     return res.status(400).json({ error: 'email and password are required' });
+  }
+  if (email.length > 255 || password.length > 1024) {
+    return res.status(400).json({ error: 'email or password is too long' });
   }
 
   const result = await login(email, password);
