@@ -1,6 +1,9 @@
 'use strict';
 
 const dns     = require('dns');
+const net     = require('net');
+const http    = require('http');
+const https   = require('https');
 const axios   = require('axios');
 const cheerio = require('cheerio');
 const logger  = require('../utils/logger');
@@ -10,6 +13,8 @@ const MAX_CHARS      = 15000;  // total budget across company + product sections
 const COMPANY_CAP    = 10000; // company/compliance data gets up to this many chars
 const PRODUCT_CAP    =  5000; // product catalog data gets the remainder, capped here
 const USER_AGENT     = 'Mozilla/5.0 (compatible; DSAuthenticate/1.0; +https://ds-authenticate.com)';
+const MAX_REDIRECTS  = 5;
+const MAX_BODY_BYTES = 5 * 1024 * 1024; // 5 MB cap per page
 const MAX_SUBPAGES   = 3;      // max additional pages to fetch (contact, about, etc.)
 
 // ── Text compression ─────────────────────────────────────────────────────────
@@ -56,21 +61,45 @@ function compress(text) {
 
 /**
  * Returns true if the IP is in a private/reserved range (RFC-1918, loopback,
- * link-local, AWS metadata, IPv6 ULA/loopback). Used to block SSRF attacks.
+ * link-local, cloud metadata, CGNAT, IPv6 ULA/link-local/loopback, and
+ * IPv4-mapped IPv6). Used to block SSRF attacks. Unparseable input is blocked.
  */
 function isPrivateIP(ip) {
-  if (ip === '::1' || ip.startsWith('fc') || ip.startsWith('fd')) return true;
-  const parts = ip.split('.').map(Number);
-  if (parts.length !== 4) return false;
-  const [a, b] = parts;
+  if (typeof ip !== 'string') return true;
+  ip = ip.trim().toLowerCase().replace(/^\[|\]$/g, '').split('%')[0];
+
+  const kind = net.isIP(ip);
+  if (kind === 0) return true;
+
+  if (kind === 6) {
+    // IPv4-mapped (::ffff:a.b.c.d or ::ffff:7f00:1) -> check the embedded IPv4
+    const dotted = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+    if (dotted) return isPrivateIP(dotted[1]);
+    const hex = ip.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+    if (hex) {
+      const hi = parseInt(hex[1], 16), lo = parseInt(hex[2], 16);
+      return isPrivateIP(`${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`);
+    }
+    if (ip === '::' || ip === '::1') return true;
+    const first = parseInt(ip.split(':')[0] || '0', 16);
+    return (
+      (first & 0xfe00) === 0xfc00 ||   // fc00::/7 unique local
+      (first & 0xffc0) === 0xfe80 ||   // fe80::/10 link-local
+      (first & 0xffc0) === 0xfec0 ||   // fec0::/10 site-local (deprecated)
+      (first & 0xff00) === 0xff00      // multicast
+    );
+  }
+
+  const [a, b] = ip.split('.').map(Number);
   return (
+    a === 0 ||
     a === 10 ||
     a === 127 ||
+    (a === 169 && b === 254) ||
     (a === 172 && b >= 16 && b <= 31) ||
     (a === 192 && b === 168) ||
-    (a === 169 && b === 254) ||
-    (a === 0) ||
-    (a === 100 && b >= 64 && b <= 127)
+    (a === 100 && b >= 64 && b <= 127) ||
+    a >= 224                              // multicast + reserved + broadcast
   );
 }
 
@@ -93,8 +122,8 @@ async function validateUrl(url) {
     throw err;
   }
 
-  const hostname = parsed.hostname;
-  if (/^[\d.]+$/.test(hostname) && isPrivateIP(hostname)) {
+  const hostname = parsed.hostname.replace(/^\[|\]$/g, '');
+  if (net.isIP(hostname) && isPrivateIP(hostname)) {
     const err = new Error(`Blocked: private IP address ${hostname}`);
     err.code = 'SSRF_BLOCKED';
     throw err;
@@ -116,33 +145,69 @@ async function validateUrl(url) {
 }
 
 /**
+ * dns.lookup replacement used by the HTTP agents. The address that will really
+ * be connected to is checked here, so a hostname that resolves to a public IP
+ * during validation but to an internal IP at connect time is still blocked.
+ */
+function guardedLookup(hostname, options, callback) {
+  if (typeof options === 'function') { callback = options; options = {}; }
+  dns.lookup(hostname, options, (err, address, family) => {
+    if (err) return callback(err);
+    const list = Array.isArray(address) ? address.map(a => a.address) : [address];
+    const bad = list.find(isPrivateIP);
+    if (bad) {
+      const e = new Error(`Blocked: ${hostname} resolves to private IP ${bad}`);
+      e.code = 'SSRF_BLOCKED';
+      return callback(e);
+    }
+    callback(null, address, family);
+  });
+}
+
+const httpAgent  = new http.Agent({ lookup: guardedLookup });
+const httpsAgent = new https.Agent({ lookup: guardedLookup });
+
+/**
  * Fetches a single URL and returns { html, status, finalUrl }.
- * Does NOT throw — returns null on failure.
+ * Redirects are followed manually (max MAX_REDIRECTS) so that EVERY hop is
+ * validated against the SSRF rules. Does NOT throw — returns null on failure,
+ * except that SSRF_BLOCKED is rethrown so the caller can record it.
  */
 async function fetchPage(url) {
   try {
-    await validateUrl(url);
-    const response = await axios.get(url, {
-      timeout:        TIMEOUT_MS,
-      maxRedirects:   5,
-      validateStatus: () => true,
-      headers: {
-        'User-Agent':      USER_AGENT,
-        'Accept':          'text/html,application/xhtml+xml',
-        'Accept-Language': 'en-IN,en;q=0.9',
-      },
-    });
+    let current = url;
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+      await validateUrl(current);
+      const response = await axios.get(current, {
+        timeout:          TIMEOUT_MS,
+        maxRedirects:     0,
+        maxContentLength: MAX_BODY_BYTES,
+        maxBodyLength:    MAX_BODY_BYTES,
+        responseType:     'text',
+        httpAgent,
+        httpsAgent,
+        validateStatus:   () => true,
+        headers: {
+          'User-Agent':      USER_AGENT,
+          'Accept':          'text/html,application/xhtml+xml',
+          'Accept-Language': 'en-IN,en;q=0.9',
+        },
+      });
 
-    if (response.status < 200 || response.status >= 400) return null;
-    const ct = (response.headers['content-type'] || '').toLowerCase();
-    if (!ct.includes('html')) return null;
+      if (response.status >= 300 && response.status < 400 && response.headers.location) {
+        current = new URL(response.headers.location, current).href;
+        continue;
+      }
 
-    return {
-      html:     response.data,
-      status:   response.status,
-      finalUrl: response.request?.res?.responseUrl || url,
-    };
-  } catch {
+      if (response.status < 200 || response.status >= 300) return null;
+      const ct = (response.headers['content-type'] || '').toLowerCase();
+      if (!ct.includes('html')) return null;
+
+      return { html: response.data, status: response.status, finalUrl: current };
+    }
+    return null; // too many redirects
+  } catch (err) {
+    if (err.code === 'SSRF_BLOCKED') throw err;
     return null;
   }
 }
@@ -317,7 +382,12 @@ async function scrape(url) {
     // ── Fetch sub-pages (contact, about, policy pages) ───────────────────────
     const subpageUrls = pickSubpages(result.links, url);
     for (const subUrl of subpageUrls) {
-      const sub = await fetchPage(subUrl);
+      let sub = null;
+      try {
+        sub = await fetchPage(subUrl);
+      } catch (subErr) {
+        logger.warn('Sub-page skipped', { subUrl, error: subErr.message });
+      }
       if (sub?.html) {
         // Sub-pages are almost always company/policy pages — extract company bucket only
         const subStructured = extractStructured(sub.html);
@@ -424,4 +494,4 @@ function formatFromHtml(html, url = 'https://unknown') {
   return formatForPrompt(scraped);
 }
 
-module.exports = { scrape, formatForPrompt, extractStructured, formatFromHtml };
+module.exports = { scrape, formatForPrompt, extractStructured, formatFromHtml, isPrivateIP, validateUrl, fetchPage };
