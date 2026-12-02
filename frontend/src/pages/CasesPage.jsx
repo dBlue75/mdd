@@ -74,6 +74,13 @@ export default function CasesPage() {
     <PageContainer style={{paddingTop:32,paddingBottom:56}}>
       <style>{`
         .case-row:hover{background:#EAF5F7!important;cursor:pointer}
+        @media (max-width: 640px){
+          .mdd-table-head{display:none!important}
+          .case-row{grid-template-columns:1fr!important;min-height:0!important;padding:8px 0}
+          .case-row > div{border-right:none!important;padding:6px 14px!important;display:flex!important;justify-content:space-between;align-items:center;gap:12px}
+          .case-row > div:first-child{display:block!important}
+          .case-row > div[data-label]::before{content:attr(data-label);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:${THEME.slateText}}
+        }
         input:focus{outline:none;border-color:${THEME.teal}!important}
         .filter-btn{padding:5px 14px;border-radius:20px;border:1.5px solid ${THEME.border};background:${THEME.white};font-size:12px;color:${THEME.slateText};cursor:pointer;transition:all .2s}
         .filter-btn.active,.filter-btn:hover{border-color:${THEME.teal};color:${THEME.tealText};background:rgba(2,128,144,.06)}
@@ -108,7 +115,7 @@ export default function CasesPage() {
           <input value={search} onChange={handleSearch} placeholder="Search domain or merchant…"
             style={{flex:1,border:'none',background:'transparent',padding:'10px 0',fontSize:14,color:THEME.charcoal}}/>
         </div>
-        <div style={{display:'flex',gap:6}}>
+        <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
           {['completed','processing','pending','failed'].map(s => (
             <button key={s} onClick={() => handleStatus(s)}
               style={{padding:'8px 14px',borderRadius:20,border:`1.5px solid ${status===s?THEME.teal:THEME.border}`,background:status===s?`rgba(2,128,144,.08)`:THEME.white,fontSize:12,color:status===s?THEME.teal:THEME.slate,cursor:'pointer',fontWeight:status===s?700:400,transition:'all .2s',textTransform:'capitalize'}}>
@@ -121,7 +128,7 @@ export default function CasesPage() {
       {/* Table */}
       <div style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderRadius:12,overflow:'hidden'}}>
         {/* Header row */}
-        <div style={{display:'grid',gridTemplateColumns:COLUMNS,background:THEME.teal}}>
+        <div className="mdd-table-head" style={{display:'grid',gridTemplateColumns:COLUMNS,background:THEME.teal}}>
           {['Domain / Merchant','Status','Overall Risk','Recommendation','Submitted By','Date'].map(h=>(
             <div key={h} style={{padding:'10px 14px',fontSize:11,color:'#fff',fontWeight:700,letterSpacing:'.12em',textTransform:'uppercase'}}>{h}</div>
           ))}
@@ -147,21 +154,21 @@ export default function CasesPage() {
               <div style={{fontSize:14,fontWeight:c.merchant_name?600:400,color:THEME.charcoal,marginBottom:2,wordBreak:'break-word'}}>{c.merchant_name || c.domain}</div>
               <div style={{fontSize:12,color:THEME.slateText}}>{c.merchant_name ? c.domain : (c.status==='failed' ? 'No result' : 'Awaiting result')}</div>
             </div>
-            <div style={{padding:'12px 14px',borderRight:`1px solid ${THEME.border}`,display:'flex',alignItems:'center'}}>
+            <div data-label="Status" style={{padding:'12px 14px',borderRight:`1px solid ${THEME.border}`,display:'flex',alignItems:'center'}}>
               <CaseStatusBadge status={c.status}/>
             </div>
-            <div style={{padding:'12px 14px',borderRight:`1px solid ${THEME.border}`,display:'flex',alignItems:'center'}}>
+            <div data-label="Risk" style={{padding:'12px 14px',borderRight:`1px solid ${THEME.border}`,display:'flex',alignItems:'center'}}>
               {c.overall_risk ? <RiskBadge risk={c.overall_risk}/> : <span style={{color:THEME.slateText,fontSize:12}}>—</span>}
             </div>
-            <div style={{padding:'12px 14px',borderRight:`1px solid ${THEME.border}`,display:'flex',alignItems:'center'}}>
+            <div data-label="Recommendation" style={{padding:'12px 14px',borderRight:`1px solid ${THEME.border}`,display:'flex',alignItems:'center'}}>
               {c.recommendation ? (
                 <span title={c.recommendation} style={{fontSize:12,fontWeight:700,whiteSpace:'nowrap',color:textColor(REC_COLOR[c.recommendation]||THEME.slate)}}>{REC_SHORT[c.recommendation]||c.recommendation}</span>
               ) : <span style={{color:THEME.slateText,fontSize:12}}>—</span>}
             </div>
-            <div style={{padding:'12px 14px',borderRight:`1px solid ${THEME.border}`,display:'flex',alignItems:'center'}}>
+            <div data-label="Submitted by" style={{padding:'12px 14px',borderRight:`1px solid ${THEME.border}`,display:'flex',alignItems:'center'}}>
               <span style={{fontSize:12,color:THEME.slateText}}>{c.user_name || c.user_email}</span>
             </div>
-            <div style={{padding:'12px 14px',display:'flex',alignItems:'center'}}>
+            <div data-label="Date" style={{padding:'12px 14px',display:'flex',alignItems:'center'}}>
               <span style={{fontSize:12,color:THEME.slateText}}>{new Date(c.created_at).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}</span>
             </div>
           </div>

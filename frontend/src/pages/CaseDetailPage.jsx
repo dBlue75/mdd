@@ -190,7 +190,7 @@ export default function CaseDetailPage() {
           {(result.keyFlags||[]).length > 0 && (
             <div style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderRadius:8,padding:'18px 20px',marginBottom:16}}>
               <SectionHeading>Key Signals</SectionHeading>
-              <div style={{display:'grid',gridTemplateColumns:'repeat(2,1fr)',gap:8}}>
+              <div className="mdd-two-col" style={{display:'grid',gridTemplateColumns:'repeat(2,1fr)',gap:8}}>
                 {(result.keyFlags||[]).map((f,i)=>(
                   <KeyFlagItem key={i} flag={f} style={{padding:'8px 12px'}} />
                 ))}
@@ -206,7 +206,7 @@ export default function CaseDetailPage() {
                 <div style={{flex:1,height:1,background:THEME.border}}/>
               </div>
               <div style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderRadius:10,overflow:'hidden'}}>
-                <div style={{display:'grid',gridTemplateColumns:'200px 176px 1fr',background:THEME.teal}}>
+                <div className="mdd-check-head" style={{display:'grid',gridTemplateColumns:'200px 176px 1fr',background:THEME.teal}}>
                   {['Check Parameter','Status','Finding'].map(h=>(
                     <div key={h} style={{padding:'10px 14px',fontSize:11,color:'#fff',fontWeight:700,letterSpacing:'.14em',textTransform:'uppercase'}}>{h}</div>
                   ))}

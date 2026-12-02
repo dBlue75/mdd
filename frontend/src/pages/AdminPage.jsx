@@ -116,7 +116,7 @@ export default function AdminPage() {
           {/* Create User form */}
           <div style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderRadius:10,padding:'20px 24px',marginBottom:20}}>
             <div style={{fontSize:11,color:THEME.tealText,letterSpacing:'.16em',textTransform:'uppercase',fontWeight:700,marginBottom:14}}>Create New User</div>
-            <form onSubmit={handleCreate} style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr auto auto',gap:10,alignItems:'end'}}>
+            <form className="mdd-form-grid" onSubmit={handleCreate} style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr auto auto',gap:10,alignItems:'end'}}>
               <div style={{display:'flex',flexDirection:'column',gap:5}}>
                 <label style={{fontSize:11,color:THEME.slateText,letterSpacing:'.1em',textTransform:'uppercase'}}>Name</label>
                 <input value={form.name} onChange={e=>setForm(f=>({...f,name:e.target.value}))} placeholder="Full name" style={{border:`1.5px solid ${THEME.border}`,borderRadius:6,padding:'8px 12px',fontSize:14,color:THEME.charcoal,outline:'none'}}/>
@@ -127,7 +127,7 @@ export default function AdminPage() {
               </div>
               <div style={{display:'flex',flexDirection:'column',gap:5}}>
                 <label style={{fontSize:11,color:THEME.slateText,letterSpacing:'.1em',textTransform:'uppercase'}}>Temp Password</label>
-                <input type="password" value={form.password} onChange={e=>setForm(f=>({...f,password:e.target.value}))} placeholder="Minimum 8 chars" style={{border:`1.5px solid ${THEME.border}`,borderRadius:6,padding:'8px 12px',fontSize:14,color:THEME.charcoal,outline:'none'}}/>
+                <input type="password" value={form.password} onChange={e=>setForm(f=>({...f,password:e.target.value}))} placeholder="12+ chars, letter and number" style={{border:`1.5px solid ${THEME.border}`,borderRadius:6,padding:'8px 12px',fontSize:14,color:THEME.charcoal,outline:'none'}}/>
               </div>
               <div style={{display:'flex',flexDirection:'column',gap:5}}>
                 <label style={{fontSize:11,color:THEME.slateText,letterSpacing:'.1em',textTransform:'uppercase'}}>Role</label>
@@ -150,7 +150,7 @@ export default function AdminPage() {
           </div>
 
           {/* Users table */}
-          <div style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderRadius:10,overflow:'hidden'}}>
+          <div className="mdd-scroll" style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderRadius:10,overflow:'hidden'}}>
             <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 100px 90px 160px 100px',background:THEME.teal}}>
               {['Name','Email','Role','Status','Last Login','Action'].map(h=>(
                 <div key={h} style={{padding:'10px 14px',fontSize:11,color:'#fff',fontWeight:700,letterSpacing:'.14em',textTransform:'uppercase'}}>{h}</div>
@@ -195,7 +195,7 @@ export default function AdminPage() {
       {/* ── Audit Log Tab ──────────────────────────────────────────────────── */}
       {tab === 'audit' && (
         <div>
-          <div style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderRadius:10,overflow:'hidden'}}>
+          <div className="mdd-scroll" style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderRadius:10,overflow:'hidden'}}>
             <div style={{display:'grid',gridTemplateColumns:'160px 1fr 1fr 1fr 120px',background:THEME.teal}}>
               {['Timestamp','User','Action','Resource','IP'].map(h=>(
                 <div key={h} style={{padding:'10px 14px',fontSize:11,color:'#fff',fontWeight:700,letterSpacing:'.14em',textTransform:'uppercase'}}>{h}</div>

@@ -108,6 +108,14 @@ export default function NewCheckPage() {
         .check-row:hover{background:#EAF5F7!important}
         .export-btn:hover{background:${THEME.teal}!important;color:#fff!important}
         .quick-url:hover{border-color:rgba(255,255,255,.6)!important;background:rgba(255,255,255,.2)!important}
+        @media (max-width: 640px){
+          .mdd-hero-title{font-size:26px!important}
+          .mdd-search{flex-direction:column;align-items:stretch}
+          .mdd-search-icon{display:none!important}
+          .mdd-search input{padding:14px 16px!important}
+          .mdd-search button{width:100%;min-height:48px}
+        }
+        @media (max-width: 1024px){ .mdd-summary-grid{grid-template-columns:1fr!important} }
         .kpi-card{transition:box-shadow .2s} .kpi-card:hover{box-shadow:0 4px 20px rgba(2,128,144,.12)}
         .check-tile:hover{border-color:${THEME.teal}!important;box-shadow:0 4px 16px rgba(2,128,144,.14)!important;transform:translateY(-2px)}
       `}</style>
@@ -119,14 +127,14 @@ export default function NewCheckPage() {
           <div style={{fontSize:11,color:'#fff',letterSpacing:'.22em',textTransform:'uppercase',marginBottom:10}}>
             BFSI Fraud Mitigation · Smart Detection · 360-Degree View
           </div>
-          <h1 style={{fontSize:36,fontWeight:700,color:'#fff',margin:'0 0 12px',lineHeight:1.15}}>
+          <h1 className="mdd-hero-title" style={{fontSize:36,fontWeight:700,color:'#fff',margin:'0 0 12px',lineHeight:1.15}}>
             Merchant Due Diligence
           </h1>
           <p style={{margin:'0 0 28px',fontSize:15,color:'#fff',lineHeight:1.65,maxWidth:520}}>
             Risk-based decisions for Visa/Mastercard onboarding. AI-powered compliance check — just a domain name.
           </p>
-          <div style={{display:'flex',background:THEME.white,borderRadius:10,boxShadow:'0 8px 40px rgba(0,0,0,.2)',overflow:'hidden',maxWidth:700}}>
-            <div style={{padding:'0 18px',display:'flex',alignItems:'center',color:THEME.mist}}>
+          <div className="mdd-search" style={{display:'flex',background:THEME.white,borderRadius:10,boxShadow:'0 8px 40px rgba(0,0,0,.2)',overflow:'hidden',maxWidth:700}}>
+            <div className="mdd-search-icon" style={{padding:'0 18px',display:'flex',alignItems:'center',color:THEME.mist}}>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
             </div>
             <input value={url} onChange={e=>setUrl(e.target.value)} onKeyDown={e=>e.key==='Enter'&&runCheck()}
@@ -142,7 +150,7 @@ export default function NewCheckPage() {
             <button
               onClick={() => setEnableMonitoring(v => !v)}
               style={{
-                display:'flex', alignItems:'center', gap:8,
+                display:'flex', alignItems:'center', gap:8, maxWidth:'100%', textAlign:'left',
                 padding:'6px 14px',
                 background: enableMonitoring ? 'rgba(255,255,255,.22)' : 'rgba(255,255,255,.08)',
                 border: enableMonitoring ? '1.5px solid rgba(255,255,255,.7)' : '1.5px solid rgba(255,255,255,.25)',
@@ -357,7 +365,7 @@ export default function NewCheckPage() {
             </div>
 
             {/* Summary + Flags */}
-            <div style={{display:'grid',gridTemplateColumns:'1fr 300px',gap:12,marginBottom:14}}>
+            <div className="mdd-summary-grid" style={{display:'grid',gridTemplateColumns:'1fr 300px',gap:12,marginBottom:14}}>
               <Card accent={THEME.teal} accentSide="left" padding="18px 22px">
                 <SectionHeading>Executive Summary</SectionHeading>
                 <p style={{margin:0,fontSize:14,color:THEME.charcoal,lineHeight:1.85}}>{result.summary}</p>
@@ -387,7 +395,7 @@ export default function NewCheckPage() {
                   <div style={{flex:1,height:1,background:THEME.border,marginLeft:8}}/>
                 </div>
                 <div style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderRadius:10,overflow:'hidden'}}>
-                  <div style={{display:'grid',gridTemplateColumns:'210px 176px 1fr',background:THEME.teal}}>
+                  <div className="mdd-check-head" style={{display:'grid',gridTemplateColumns:'210px 176px 1fr',background:THEME.teal}}>
                     {['Check Parameter','Status','Finding'].map(h=>(
                       <div key={h} style={{padding:'10px 14px',fontSize:11,color:'#fff',fontWeight:700,letterSpacing:'.14em',textTransform:'uppercase'}}>{h}</div>
                     ))}
