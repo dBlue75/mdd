@@ -6,9 +6,53 @@ const cheerio = require('cheerio');
 const logger  = require('../utils/logger');
 
 const TIMEOUT_MS     = 12000;
-const MAX_CHARS      = 12000;  // increased — footer/contact sections add content
+const MAX_CHARS      = 15000;  // total budget across company + product sections
+const COMPANY_CAP    = 10000; // company/compliance data gets up to this many chars
+const PRODUCT_CAP    =  5000; // product catalog data gets the remainder, capped here
 const USER_AGENT     = 'Mozilla/5.0 (compatible; DSAuthenticate/1.0; +https://ds-authenticate.com)';
 const MAX_SUBPAGES   = 3;      // max additional pages to fetch (contact, about, etc.)
+
+// ── Text compression ─────────────────────────────────────────────────────────
+// Patterns that are pure UI chrome and carry zero compliance signal.
+// Removed before sending to the LLM to save tokens.
+const JUNK_PATTERNS = [
+  // Navigation UI noise
+  /\b(add to cart|added to cart|add to bag|view cart|go to cart|checkout|continue shopping)\b/gi,
+  /\b(free shipping on orders? over|cash on delivery available|cod available)\b/gi,
+  /\b(subscribe (to our|& get)|get \d+% off|sign up (for|to)|newsletter)\b/gi,
+  // Repeated boilerplate fragments
+  /\b(regular price|sale price|unit price|sold out|in stock|out of stock|per unit|\/\s*per)\b/gi,
+  // Social/share widgets
+  /\b(share (on|this)|tweet this|pin it|whatsapp|follow us on|like us on)\b/gi,
+  // Generic legal boilerplate that adds no merchant-specific signal
+  /all rights reserved\.?/gi,
+  /powered by shopify\.?/gi,
+  /powered by woocommerce\.?/gi,
+  // Repetitive price formatting (₹1,299.00 ₹1,299.00 ₹1,299.00 …)
+  /(₹[\d,]+\.?\d*\s*){4,}/g,
+  // Long runs of whitespace/newlines collapsed earlier, but catch any survivors
+  /\s{3,}/g,
+];
+
+/**
+ * Compresses a text string by removing UI chrome, repeated boilerplate,
+ * and patterns that carry no compliance signal.
+ * Applied to both company and product text after extraction.
+ */
+function compress(text) {
+  if (!text) return text;
+
+  let t = text;
+  for (const pat of JUNK_PATTERNS) {
+    t = t.replace(pat, pat.source === '\\s{3,}' ? ' ' : ' ');
+  }
+
+  // Deduplicate consecutive repeated phrases (e.g. "PRDGY PRDGY PRDGY")
+  // Removes any word/phrase of 3+ chars that repeats 3+ times in a row.
+  t = t.replace(/\b(\w[\w\s]{2,40}?)(\s+\1){2,}/gi, '$1');
+
+  return t.replace(/\s{2,}/g, ' ').trim();
+}
 
 /**
  * Returns true if the IP is in a private/reserved range (RFC-1918, loopback,
@@ -103,46 +147,102 @@ async function fetchPage(url) {
   }
 }
 
+// CSS selectors that strongly indicate product catalog content.
+// Matches common patterns across Shopify, WooCommerce, custom sites, etc.
+const PRODUCT_SELECTORS = [
+  '[class*="product"]', '[class*="Product"]',
+  '[class*="prod-"]',   '[class*="-prod"]',
+  '[class*="card-wrapper"]', '[class*="product-card"]',
+  '[class*="item-card"]', '[class*="grid-item"]',
+  '[class*="catalogue"]', '[class*="catalog"]',
+  '[class*="collection"]', '[class*="Collection"]',
+  '[class*="sku"]', '[class*="price-item"]',
+  '[data-product-id]', '[data-product]',
+  '.product', '.products', '.product-list',
+  '.woocommerce-loop-product', '.wc-block-grid__product',
+].join(', ');
+
+// CSS selectors for company / compliance content.
+const COMPANY_SELECTORS = [
+  'footer', '[class*="footer"]', '[id*="footer"]',
+  'header', '[class*="header"]', '[id*="header"]',
+  'nav',    '[class*="nav"]',
+  'address',
+  '[class*="contact"]',  '[id*="contact"]',
+  '[class*="address"]',  '[id*="address"]',
+  '[class*="location"]', '[id*="location"]',
+  '[class*="about"]',    '[id*="about"]',
+  '[class*="company"]',  '[id*="company"]',
+  '[class*="legal"]',    '[id*="legal"]',
+  '[class*="policy"]',   '[id*="policy"]',
+  '[class*="terms"]',    '[id*="terms"]',
+  '[class*="refund"]',   '[id*="refund"]',
+  '[class*="shipping"]', '[id*="shipping"]',
+  '[class*="privacy"]',  '[id*="privacy"]',
+  '[class*="grievance"]','[id*="grievance"]',
+  '[class*="copyright"]','[id*="copyright"]',
+].join(', ');
+
 /**
- * Extracts meaningful text from an HTML string using cheerio.
- * Keeps footer/header/nav content — that's where contact info & addresses live.
- * Only strips presentational/non-content tags (script, style, iframe).
+ * Extracts text from an HTML page separated into two buckets:
+ *   companyText — identity, address, contact, policies, legal, navigation
+ *   productText — product cards, catalog listings, item grids
+ *
+ * Company content gets COMPANY_CAP chars; product content gets PRODUCT_CAP.
+ * This ensures compliance-critical fields (address, GST, T&C) are never
+ * displaced by product catalog noise, regardless of how large the catalog is.
  */
-function extractText(html) {
+function extractStructured(html) {
   const $ = cheerio.load(html);
 
-  // Remove only non-content elements — DO NOT remove footer, header, nav
-  $('script, style, noscript, iframe, [class*="cookie-banner"], [class*="cookie-notice"], [id*="cookie-banner"], [class*="popup"]').remove();
+  // Strip non-content noise and UI chrome that bloats the token budget:
+  // - locale/currency/country selectors (Shopify, WooCommerce etc. embed full country lists)
+  // - cart drawers, overlays, modals, cookie banners
+  // - icon-only elements and skip links
+  $('script, style, noscript, iframe, svg, ' +
+    '[class*="cookie-banner"], [class*="cookie-notice"], ' +
+    '[id*="cookie-banner"], [class*="popup"], [class*="modal"], ' +
+    '[class*="localization"], [class*="locale"], ' +
+    '[class*="currency-selector"], [class*="country-selector"], ' +
+    '[class*="language-selector"], [class*="lang-selector"], ' +
+    '[class*="cart-drawer"], [class*="cart-notification"], ' +
+    '[id*="cart-drawer"], ' +
+    '[class*="disclosure"], ' +       // Shopify currency disclosure widget
+    '[class*="predictive-search"], ' + // search overlay
+    '[class*="visually-hidden"], [class*="visibility-hidden"], ' +
+    '[class*="skip-link"]').remove();
 
-  const parts = [];
-
-  // Priority elements first: headings, paragraphs, lists, table cells
-  $('h1, h2, h3, h4, h5, h6, p, li, td, th').each((_, el) => {
-    const t = $(el).text().replace(/\s+/g, ' ').trim();
-    if (t.length > 5) parts.push(t);
-  });
-
-  // Footer content — explicitly targeted since it holds contact/address info
-  $('footer, [class*="footer"], [id*="footer"]').each((_, el) => {
-    const t = $(el).text().replace(/\s+/g, ' ').trim();
-    if (t.length > 5) parts.push('[FOOTER] ' + t);
-  });
-
-  // Address, contact blocks
-  $('address, [class*="contact"], [class*="address"], [class*="location"]').each((_, el) => {
-    const t = $(el).text().replace(/\s+/g, ' ').trim();
-    if (t.length > 5) parts.push('[CONTACT] ' + t);
-  });
-
-  // Deduplicate adjacent identical lines
   const seen = new Set();
-  const deduped = parts.filter(p => {
-    if (seen.has(p)) return false;
-    seen.add(p);
-    return true;
-  });
+  function collect(selector, cap) {
+    const parts = [];
+    $(selector).each((_, el) => {
+      const t = $(el).text().replace(/\s+/g, ' ').trim();
+      if (t.length > 5 && !seen.has(t)) {
+        seen.add(t);
+        parts.push(t);
+      }
+    });
+    return parts.join(' ').slice(0, cap) || null;
+  }
 
-  return deduped.join(' ').slice(0, MAX_CHARS) || null;
+  const companyText = compress(collect(COMPANY_SELECTORS, COMPANY_CAP));
+
+  // Product selectors collected after company — dedup set already excludes
+  // any text already captured in the company bucket.
+  const productText = compress(collect(PRODUCT_SELECTORS, PRODUCT_CAP));
+
+  // Fallback: if neither selector matched (bare HTML, unusual structure),
+  // fall back to all block-level text within the company budget.
+  if (!companyText && !productText) {
+    const parts = [];
+    $('h1,h2,h3,h4,h5,h6,p,li,td,th').each((_, el) => {
+      const t = $(el).text().replace(/\s+/g, ' ').trim();
+      if (t.length > 5 && !seen.has(t)) { seen.add(t); parts.push(t); }
+    });
+    return { companyText: compress(parts.join(' ').slice(0, MAX_CHARS)) || null, productText: null };
+  }
+
+  return { companyText, productText };
 }
 
 /**
@@ -184,12 +284,13 @@ async function scrape(url) {
     url,
     title:        null,
     description:  null,
-    bodyText:     null,
+    companyText:  null,  // identity, address, contact, policies — always prioritised
+    productText:  null,  // product catalog listings — capped separately
     links:        [],
     hasSSL:       url.startsWith('https://'),
     statusCode:   null,
-    rawHtml:      null,   // full HTML snapshot for monitoring diff
-    subpages:     [],     // text extracted from sub-pages
+    rawHtml:      null,  // full HTML snapshot for monitoring diff
+    subpages:     [],    // text extracted from sub-pages
     error:        null,
   };
 
@@ -207,15 +308,20 @@ async function scrape(url) {
     const $ = cheerio.load(page.html);
     result.title       = $('title').first().text().trim().slice(0, 200) || null;
     result.description = ($('meta[name="description"]').attr('content') || '').trim().slice(0, 500) || null;
-    result.links       = extractLinks(page.html, url);
-    result.bodyText    = extractText(page.html);
+    result.links = extractLinks(page.html, url);
 
-    // ── Fetch sub-pages (contact, about, etc.) ────────────────────────────────
+    const structured       = extractStructured(page.html);
+    result.companyText     = structured.companyText;
+    result.productText     = structured.productText;
+
+    // ── Fetch sub-pages (contact, about, policy pages) ───────────────────────
     const subpageUrls = pickSubpages(result.links, url);
     for (const subUrl of subpageUrls) {
       const sub = await fetchPage(subUrl);
       if (sub?.html) {
-        const text = extractText(sub.html);
+        // Sub-pages are almost always company/policy pages — extract company bucket only
+        const subStructured = extractStructured(sub.html);
+        const text = subStructured.companyText || subStructured.productText;
         if (text) {
           result.subpages.push({ url: subUrl, text });
         }
@@ -236,29 +342,46 @@ async function scrape(url) {
 }
 
 /**
- * Builds a compact text summary for injection into the LLM prompt.
- * Includes homepage text + sub-page text so the LLM sees full site context.
+ * Builds a structured text summary for injection into the LLM prompt.
+ *
+ * Layout (in order, so Claude always sees compliance data first):
+ *   1. Meta — URL, SSL, status, title, description
+ *   2. COMPANY & COMPLIANCE DATA — footer, address, contact, nav, policies
+ *   3. Sub-pages — contact/about/policy pages scraped separately
+ *   4. PRODUCT CATALOG DATA — product cards, listings (budget-capped)
+ *   5. Policy links detected in the page
+ *
+ * Keeping company and product data in separate labelled sections lets the
+ * LLM make accurate judgements on address, mandatory fields, and banned
+ * content without product noise crowding out compliance signals.
  */
 function formatForPrompt(scraped) {
   const lines = [`URL: ${scraped.url}`];
-  if (scraped.hasSSL)     lines.push('SSL: Yes (HTTPS)');
-  else                    lines.push('SSL: No (HTTP)');
-  if (scraped.statusCode) lines.push(`HTTP Status: ${scraped.statusCode}`);
-  if (scraped.error)      lines.push(`Scrape Error: ${scraped.error}`);
-  if (scraped.title)      lines.push(`Page Title: ${scraped.title}`);
-  if (scraped.description)lines.push(`Meta Description: ${scraped.description}`);
+  if (scraped.hasSSL)      lines.push('SSL: Yes (HTTPS)');
+  else                     lines.push('SSL: No (HTTP)');
+  if (scraped.statusCode)  lines.push(`HTTP Status: ${scraped.statusCode}`);
+  if (scraped.error)       lines.push(`Scrape Error: ${scraped.error}`);
+  if (scraped.title)       lines.push(`Page Title: ${scraped.title}`);
+  if (scraped.description) lines.push(`Meta Description: ${scraped.description}`);
 
-  if (scraped.bodyText) {
-    lines.push(`\n--- Homepage Content ---\n${scraped.bodyText}`);
+  // ── Section 1: Company & compliance data (always first) ──────────────────
+  if (scraped.companyText) {
+    lines.push(`\n--- COMPANY & COMPLIANCE DATA (address, contact, policies, navigation) ---\n${scraped.companyText}`);
   } else {
-    lines.push('\nHomepage Content: Not accessible');
+    lines.push('\nCOMPANY & COMPLIANCE DATA: Not extracted');
   }
 
-  // Include sub-page content (contact, about, etc.)
+  // ── Section 2: Sub-pages (contact, about, policy) ────────────────────────
   for (const sub of (scraped.subpages || [])) {
-    lines.push(`\n--- Sub-page: ${sub.url} ---\n${sub.text.slice(0, 3000)}`);
+    lines.push(`\n--- Sub-page: ${sub.url} ---\n${compress(sub.text).slice(0, 3000)}`);
   }
 
+  // ── Section 3: Product catalog data (after company, budget-capped) ─────────
+  if (scraped.productText) {
+    lines.push(`\n--- PRODUCT CATALOG DATA (items sold, categories, pricing) ---\n${scraped.productText}`);
+  }
+
+  // ── Section 4: Policy/about links ────────────────────────────────────────
   if (scraped.links.length) {
     const policyLinks = scraped.links.filter(l =>
       /privacy|terms|refund|shipping|return|about|contact|policy/i.test(l)
@@ -271,4 +394,34 @@ function formatForPrompt(scraped) {
   return lines.join('\n');
 }
 
-module.exports = { scrape, formatForPrompt };
+/**
+ * Convenience wrapper for tests: runs extractStructured + formatForPrompt
+ * directly from raw HTML without making any network calls.
+ */
+function formatFromHtml(html, url = 'https://unknown') {
+  const cheerio  = require('cheerio');
+  const $        = cheerio.load(html);
+  const title    = $('title').first().text().trim().slice(0, 200) || null;
+  const desc     = ($('meta[name="description"]').attr('content') || '').trim().slice(0, 500) || null;
+  const hasSSL   = url.startsWith('https://');
+  const links    = extractLinks(html, url);
+  const structured = extractStructured(html);
+
+  const scraped = {
+    url,
+    title,
+    description: desc,
+    companyText: structured.companyText,
+    productText: structured.productText,
+    links,
+    hasSSL,
+    statusCode: 200,
+    rawHtml: null,
+    subpages: [],
+    error: null,
+  };
+
+  return formatForPrompt(scraped);
+}
+
+module.exports = { scrape, formatForPrompt, extractStructured, formatFromHtml };

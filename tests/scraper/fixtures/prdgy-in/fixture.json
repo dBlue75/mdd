@@ -1,0 +1,16 @@
+{
+  "name": "PRDGY",
+  "url": "https://www.prdgy.in",
+  "platform": "Shopify",
+  "type": "Apparel / Streetwear",
+  "size": "small",
+  "expectedSignals": {
+    "address": ["Kolkata", "West Bengal", "700105", "Sardarhat"],
+    "contact": ["+91 80471 54739", "support@prdgy.in"],
+    "legalEntity": ["Prodigypreneurs Pvt Ltd"],
+    "policies": ["Privacy Policy", "Terms of Service", "Shipping Policy", "Exchange & Return"],
+    "bannedCategories": false,
+    "indianAddressPresent": true
+  },
+  "notes": "Shopify Dawn theme. Has 237-country currency dropdown that previously flooded the company bucket. Made-to-order model."
+}

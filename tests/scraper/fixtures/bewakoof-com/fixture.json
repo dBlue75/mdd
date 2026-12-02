@@ -1,0 +1,17 @@
+{
+  "name": "Bewakoof",
+  "url": "https://www.bewakoof.com",
+  "platform": "Custom React SPA",
+  "type": "Fashion / Apparel marketplace",
+  "size": "large",
+  "expectedSignals": {
+    "address": [],
+    "contact": [],
+    "legalEntity": ["Bewakoof"],
+    "policies": [],
+    "bannedCategories": false,
+    "indianAddressPresent": false,
+    "notes": "SPA — footer not present in server-rendered HTML. Tests scraper behaviour on React apps where compliance data loads client-side."
+  },
+  "notes": "Large Indian fashion marketplace (Mumbai). React SPA — footer rendered client-side, not in raw HTML. Good test for large product catalog handling and graceful degradation when company data is absent."
+}

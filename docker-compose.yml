@@ -57,8 +57,9 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-    # Load all secrets (ANTHROPIC_API_KEY, JWT_SECRET, etc.) from backend/.env
+    # Load secrets: requiredApiKeys (local-only, gitignored) takes precedence over backend/.env
     env_file:
+      - ./requiredApiKeys
       - ./backend/.env
     environment:
       # These override / supplement backend/.env values
@@ -85,6 +86,7 @@ services:
       - ./backend/src:/app/src:cached
       - ./backend/scripts:/app/scripts:ro
       - ./data:/app/data:ro
+      - ./tests:/app/tests
     networks:
       - ds-auth-network
     healthcheck:
@@ -100,6 +102,9 @@ services:
     container_name: ds-auth-frontend
     working_dir: /app
     command: sh -c "npm install && npm run dev"
+    depends_on:
+      backend:
+        condition: service_healthy
     environment:
       NODE_ENV: development
       # VITE_API_BASE_URL intentionally NOT set — Vite proxy handles /api → ds-auth-backend:5000
@@ -112,11 +117,13 @@ services:
     networks:
       - ds-auth-network
     healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000"]
+      # BusyBox wget (Alpine) does not support --spider; use 127.0.0.1 — Alpine
+      # resolves 'localhost' to ::1 (IPv6) but Vite only binds IPv4 0.0.0.0
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000"]
       interval: 15s
       timeout: 5s
       retries: 10
-      start_period: 120s
+      start_period: 60s
     restart: unless-stopped
     stdin_open: true
     tty: true

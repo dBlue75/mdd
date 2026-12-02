@@ -1,0 +1,17 @@
+{
+  "name": "DailyObjects",
+  "url": "https://www.dailyobjects.com",
+  "platform": "Custom (Angular/Next.js)",
+  "type": "Phone accessories / Lifestyle",
+  "size": "large",
+  "expectedSignals": {
+    "address": [],
+    "contact": [],
+    "legalEntity": ["DailyObjects"],
+    "policies": ["Terms Of Use", "Privacy & Security Policy", "Warranty Policy"],
+    "bannedCategories": false,
+    "indianAddressPresent": false,
+    "notes": "SPA — address not in homepage HTML. Compliance info rendered client-side. Tests that scraper handles large Angular bundles without crashing."
+  },
+  "notes": "India's No.1 phone case brand. Large Angular SPA — no server-rendered address on homepage. Good test for handling large HTML with minimal compliance signals in raw HTML."
+}
