@@ -2,7 +2,7 @@
 
 graph TB
     %% ───────────────────────────────────────────────
-    %% DS Authenticate — Merchant EDD Platform
+    %% MDD — Merchant EDD Platform
     %% System Architecture (PRD v2.1 — March 2026)
     %% ───────────────────────────────────────────────
 
@@ -48,7 +48,7 @@ graph TB
     subgraph OUTPUT["📄 Output Services"]
         direction LR
         VALIDATOR["<b>JSON Schema Validator</b><br/>16-check structure<br/>PASS/CAUTION/FAIL/CRITICAL FAIL/INFO"]
-        PDFGEN["<b>Puppeteer</b><br/>Server-side PDF generation<br/>DS Authenticate brand template<br/>White-label capable"]
+        PDFGEN["<b>Puppeteer</b><br/>Server-side PDF generation<br/>MDD brand template<br/>White-label capable"]
     end
 
     subgraph DATA["💾 Data Layer"]

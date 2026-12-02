@@ -6,7 +6,7 @@ const db     = require('../src/config/database');
 const bcrypt = require('bcryptjs');
 const logger = require('../src/utils/logger');
 
-const SEED_ORG  = { name: 'DS Authenticate — Dev', plan: 'standard' };
+const SEED_ORG  = { name: 'MDD — Dev', plan: 'standard' };
 const SEED_USERS = [
   { email: 'admin@test.local',   password: 'admin123',   name: 'Dev Admin',   role: 'admin'   },
   { email: 'manager@test.local', password: 'manager123', name: 'Dev Manager', role: 'manager' },

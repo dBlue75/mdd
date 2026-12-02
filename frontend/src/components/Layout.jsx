@@ -2,7 +2,7 @@ import React from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
-const DS = {
+const THEME = {
   teal:    '#028090',
   mint:    '#00A896',
   cream:   '#F5F5F5',
@@ -35,11 +35,11 @@ export default function Layout() {
   ];
 
   return (
-    <div style={{ minHeight:'100vh', background:DS.cream, display:'flex', flexDirection:'column' }}>
+    <div style={{ minHeight:'100vh', background:THEME.cream, display:'flex', flexDirection:'column' }}>
       <style>{`
         * { box-sizing: border-box; }
         ::-webkit-scrollbar { width: 5px; }
-        ::-webkit-scrollbar-thumb { background: ${DS.border}; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb { background: ${THEME.border}; border-radius: 3px; }
         .nav-link { padding: 5px 14px; border-radius: 20px; font-size: 11px;
           font-family: 'Trebuchet MS', sans-serif; font-weight: 400;
           color: rgba(255,255,255,0.55); text-decoration: none; transition: all .2s; }
@@ -49,7 +49,7 @@ export default function Layout() {
 
       {/* Top bar */}
       <header style={{
-        background: DS.teal, padding: '0 32px', height: 58,
+        background: THEME.teal, padding: '0 32px', height: 58,
         display: 'flex', alignItems: 'center', position: 'sticky', top: 0, zIndex: 100,
         boxShadow: '0 2px 16px rgba(2,128,144,.3)',
       }}>
@@ -59,7 +59,7 @@ export default function Layout() {
             <ShieldIcon />
           </div>
           <div>
-            <div style={{ fontFamily:"'Trebuchet MS','Arial Black',sans-serif", fontSize:16, fontWeight:700, color:'#fff', lineHeight:1 }}>DS Authenticate</div>
+            <div style={{ fontFamily:"'Trebuchet MS','Arial Black',sans-serif", fontSize:16, fontWeight:700, color:'#fff', lineHeight:1 }}>MDD</div>
             <div style={{ fontSize:9, color:'rgba(255,255,255,.5)', letterSpacing:'.2em', textTransform:'uppercase', marginTop:2 }}>Merchant Intelligence Platform</div>
           </div>
         </div>
@@ -74,7 +74,7 @@ export default function Layout() {
         {/* User menu */}
         <div style={{ marginLeft:'auto', display:'flex', alignItems:'center', gap:12 }}>
           <div style={{ display:'flex', alignItems:'center', gap:6, padding:'4px 12px', background:'rgba(255,255,255,.1)', borderRadius:20 }}>
-            <div style={{ width:6, height:6, borderRadius:'50%', background:DS.mint, boxShadow:`0 0 8px ${DS.mint}` }}/>
+            <div style={{ width:6, height:6, borderRadius:'50%', background:THEME.mint, boxShadow:`0 0 8px ${THEME.mint}` }}/>
             <span style={{ fontSize:9, color:'rgba(255,255,255,.6)', letterSpacing:'.14em', textTransform:'uppercase', fontFamily:"'Trebuchet MS',sans-serif" }}>Live · India BFSI</span>
           </div>
           <div style={{ fontSize:11, color:'rgba(255,255,255,.7)', fontFamily:"'Trebuchet MS',sans-serif" }}>
@@ -96,12 +96,12 @@ export default function Layout() {
       </main>
 
       {/* Footer */}
-      <footer style={{ background:DS.teal, padding:'14px 32px', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+      <footer style={{ background:THEME.teal, padding:'14px 32px', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
         <span style={{ fontSize:10, color:'rgba(255,255,255,.5)', letterSpacing:'.14em', textTransform:'uppercase', fontFamily:"'Trebuchet MS',sans-serif" }}>
-          DS Authenticate · Merchant Intelligence Platform · BFSI India
+          MDD · Merchant Intelligence Platform · BFSI India
         </span>
         <span style={{ fontSize:9, color:'rgba(255,255,255,.3)', fontFamily:"'Trebuchet MS',sans-serif" }}>
-          DS TRUST SCORE™ · Smart Detection · Risk-Based Decisions
+          MDD TRUST SCORE · Smart Detection · Risk-Based Decisions
         </span>
       </footer>
     </div>

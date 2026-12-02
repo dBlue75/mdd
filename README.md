@@ -1,4 +1,4 @@
-# DS Authenticate — Merchant Intelligence Platform
+# MDD — Merchant Intelligence Platform
 
 A merchant Enhanced Due Diligence (EDD) platform for BFSI India. Automates risk-based onboarding decisions for Visa/Mastercard merchant pipelines using a 16-point compliance framework and AI-powered scoring engine.
 

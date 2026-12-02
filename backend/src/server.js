@@ -104,7 +104,7 @@ async function start() {
 
   // Listen
   app.listen(config.port, () => {
-    logger.info(`DS Authenticate API started`, {
+    logger.info(`MDD API started`, {
       port: config.port,
       env:  config.env,
     });

@@ -13,7 +13,7 @@ const { validateResult } = require('./resultValidator');
 //
 // Token budget: system prompt ≈ 600 tokens; JSON output ≈ 800–1,200 tokens.
 // max_tokens=2000 is sufficient for JSON mode; raise to 6000+ for narrative.
-const SYSTEM_PROMPT = `You are a senior merchant compliance analyst for DS Authenticate — a BFSI fraud mitigation platform. Perform Visa/Mastercard merchant onboarding due diligence for India.
+const SYSTEM_PROMPT = `You are a senior merchant compliance analyst for MDD — a BFSI fraud mitigation platform. Perform Visa/Mastercard merchant onboarding due diligence for India.
 
 Respond ONLY with valid JSON matching this exact schema (no markdown, no preamble):
 

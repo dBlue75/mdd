@@ -2,7 +2,7 @@
 
 sequenceDiagram
     %% ──────────────────────────────────────────────────────
-    %% DS Authenticate — Report Generation Data Flow
+    %% MDD — Report Generation Data Flow
     %% PRD v2.1 · Two-mode architecture (JSON + Narrative)
     %% ──────────────────────────────────────────────────────
 
@@ -78,7 +78,7 @@ sequenceDiagram
         PDF->>LLM: POST /v1/messages (Narrative Mode, max_tokens: 5,000)
         Note right of LLM: Same cached prompt + legal_context<br/>Master Prompt produces full 8-section DDR
         LLM-->>PDF: Full narrative DDR text
-        PDF->>PDF: Render HTML → branded PDF<br/>(DS Authenticate template)
+        PDF->>PDF: Render HTML → branded PDF<br/>(MDD template)
         PDF->>ST: Upload PDF → signed URL
         PDF->>DB: Update case: pdf_url = signed_url
         ST-->>FE: WebSocket/poll → PDF ready

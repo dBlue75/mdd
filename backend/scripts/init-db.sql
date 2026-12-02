@@ -1,4 +1,4 @@
--- DS Authenticate — PostgreSQL Schema
+-- MDD — PostgreSQL Schema
 -- Run once on a fresh database. Safe to re-run (IF NOT EXISTS).
 
 -- ── Extensions ───────────────────────────────────────────────────────────────

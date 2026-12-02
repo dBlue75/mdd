@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { casesAPI } from '../services/api';
-import { DS, CHECKS, STATUS_MAP, RISK_COLOR, REC_COLOR } from '../constants/checks';
+import { THEME, CHECKS, STATUS_MAP, RISK_COLOR, REC_COLOR } from '../constants/checks';
 import { useAuth } from '../context/AuthContext';
 
 export default function CaseDetailPage() {
@@ -71,26 +71,26 @@ export default function CaseDetailPage() {
   }
 
   const DECISION_MAP = {
-    APPROVED:                { label: 'Approved',                color: DS.green,  bg: DS.greenBg,  border: '#A8D5A2' },
-    DECLINED:                { label: 'Declined',                color: DS.red,    bg: DS.redBg,    border: '#EBA9A7' },
-    ESCALATE:                { label: 'Escalated',               color: DS.amber,  bg: DS.amberBg,  border: '#F7CC7A' },
-    APPROVE_WITH_CONDITIONS: { label: 'Approve with Conditions', color: DS.teal,   bg: DS.cream,    border: DS.border },
+    APPROVED:                { label: 'Approved',                color: THEME.green,  bg: THEME.greenBg,  border: '#A8D5A2' },
+    DECLINED:                { label: 'Declined',                color: THEME.red,    bg: THEME.redBg,    border: '#EBA9A7' },
+    ESCALATE:                { label: 'Escalated',               color: THEME.amber,  bg: THEME.amberBg,  border: '#F7CC7A' },
+    APPROVE_WITH_CONDITIONS: { label: 'Approve with Conditions', color: THEME.teal,   bg: THEME.cream,    border: THEME.border },
   };
 
   const DECISION_BTNS = [
-    { value: 'APPROVED',                label: 'Approve',                color: DS.green },
-    { value: 'DECLINED',                label: 'Decline',                color: DS.red   },
-    { value: 'ESCALATE',                label: 'Escalate',               color: DS.amber },
-    { value: 'APPROVE_WITH_CONDITIONS', label: 'Approve with Conditions', color: DS.teal  },
+    { value: 'APPROVED',                label: 'Approve',                color: THEME.green },
+    { value: 'DECLINED',                label: 'Decline',                color: THEME.red   },
+    { value: 'ESCALATE',                label: 'Escalate',               color: THEME.amber },
+    { value: 'APPROVE_WITH_CONDITIONS', label: 'Approve with Conditions', color: THEME.teal  },
   ];
 
   if (loading) return (
-    <div style={{display:'flex',alignItems:'center',justifyContent:'center',height:200,color:DS.slate,fontSize:14}}>Loading case…</div>
+    <div style={{display:'flex',alignItems:'center',justifyContent:'center',height:200,color:THEME.slate,fontSize:14}}>Loading case…</div>
   );
 
   if (error) return (
     <div style={{padding:32}}>
-      <div style={{background:DS.redBg,border:'1px solid #EBA9A7',borderRadius:8,padding:'14px 18px',color:DS.red,fontSize:13}}>{error}</div>
+      <div style={{background:THEME.redBg,border:'1px solid #EBA9A7',borderRadius:8,padding:'14px 18px',color:THEME.red,fontSize:13}}>{error}</div>
     </div>
   );
 
@@ -105,20 +105,20 @@ export default function CaseDetailPage() {
       {/* Back + header */}
       <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:24}}>
         <button onClick={() => navigate('/cases')}
-          style={{display:'flex',alignItems:'center',gap:6,padding:'8px 14px',background:DS.white,border:`1.5px solid ${DS.border}`,borderRadius:6,color:DS.slate,cursor:'pointer',fontSize:11,fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700}}>
+          style={{display:'flex',alignItems:'center',gap:6,padding:'8px 14px',background:THEME.white,border:`1.5px solid ${THEME.border}`,borderRadius:6,color:THEME.slate,cursor:'pointer',fontSize:11,fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700}}>
           ← Back
         </button>
         <div>
-          <div style={{fontSize:10,color:DS.slate,letterSpacing:'.14em',textTransform:'uppercase',fontFamily:"'Trebuchet MS',sans-serif",marginBottom:2}}>Case Detail</div>
-          <h1 style={{fontFamily:"'Trebuchet MS',sans-serif",fontSize:22,fontWeight:700,color:DS.teal,lineHeight:1}}>
+          <div style={{fontSize:10,color:THEME.slate,letterSpacing:'.14em',textTransform:'uppercase',fontFamily:"'Trebuchet MS',sans-serif",marginBottom:2}}>Case Detail</div>
+          <h1 style={{fontFamily:"'Trebuchet MS',sans-serif",fontSize:22,fontWeight:700,color:THEME.teal,lineHeight:1}}>
             {caseData.merchant_name || caseData.domain}
           </h1>
-          {caseData.merchant_name && <div style={{fontSize:12,color:DS.slate}}>{caseData.domain}</div>}
+          {caseData.merchant_name && <div style={{fontSize:12,color:THEME.slate}}>{caseData.domain}</div>}
         </div>
         {result && (
           <div style={{marginLeft:'auto',display:'flex',gap:10}}>
             <button onClick={openPDF}
-              style={{display:'flex',alignItems:'center',gap:7,padding:'10px 20px',background:DS.white,border:`1.5px solid ${DS.teal}`,borderRadius:6,color:DS.teal,cursor:'pointer',fontSize:11,fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700,letterSpacing:'.1em',textTransform:'uppercase'}}>
+              style={{display:'flex',alignItems:'center',gap:7,padding:'10px 20px',background:THEME.white,border:`1.5px solid ${THEME.teal}`,borderRadius:6,color:THEME.teal,cursor:'pointer',fontSize:11,fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700,letterSpacing:'.1em',textTransform:'uppercase'}}>
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               Export PDF
             </button>
@@ -128,24 +128,24 @@ export default function CaseDetailPage() {
 
       {/* Processing state */}
       {isPending && (
-        <div style={{background:DS.white,border:`1px solid ${DS.border}`,borderRadius:12,padding:'40px 20px',textAlign:'center'}}>
+        <div style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderRadius:12,padding:'40px 20px',textAlign:'center'}}>
           <div style={{display:'flex',alignItems:'center',justifyContent:'center',gap:8,marginBottom:16}}>
             {[0,1,2].map(i=>(
-              <div key={i} style={{width:10,height:10,borderRadius:'50%',background:DS.teal,animation:'pulse 1s ease infinite',animationDelay:`${i*.2}s`}}/>
+              <div key={i} style={{width:10,height:10,borderRadius:'50%',background:THEME.teal,animation:'pulse 1s ease infinite',animationDelay:`${i*.2}s`}}/>
             ))}
           </div>
-          <div style={{fontFamily:"'Trebuchet MS',sans-serif",fontSize:16,fontWeight:700,color:DS.teal,marginBottom:6}}>
+          <div style={{fontFamily:"'Trebuchet MS',sans-serif",fontSize:16,fontWeight:700,color:THEME.teal,marginBottom:6}}>
             {caseData.status === 'processing' ? 'Analysis in progress…' : 'Queued for analysis…'}
           </div>
-          <div style={{fontSize:13,color:DS.slate}}>This page refreshes automatically every 5 seconds.</div>
+          <div style={{fontSize:13,color:THEME.slate}}>This page refreshes automatically every 5 seconds.</div>
         </div>
       )}
 
       {/* Failed state */}
       {caseData.status === 'failed' && (
-        <div style={{background:DS.redBg,border:'1.5px solid #EBA9A7',borderRadius:10,padding:'20px 24px'}}>
-          <div style={{fontFamily:"'Trebuchet MS',sans-serif",fontSize:15,fontWeight:700,color:DS.red,marginBottom:6}}>Analysis Failed</div>
-          <div style={{fontSize:13,color:DS.red}}>Invalid Input</div>
+        <div style={{background:THEME.redBg,border:'1.5px solid #EBA9A7',borderRadius:10,padding:'20px 24px'}}>
+          <div style={{fontFamily:"'Trebuchet MS',sans-serif",fontSize:15,fontWeight:700,color:THEME.red,marginBottom:6}}>Analysis Failed</div>
+          <div style={{fontSize:13,color:THEME.red}}>Invalid Input</div>
         </div>
       )}
 
@@ -155,38 +155,38 @@ export default function CaseDetailPage() {
           {/* KPI cards */}
           <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:12,marginBottom:14}}>
             {[
-              {label:'Overall Risk',    value:result.overallRisk,    col:RISK_COLOR[result.overallRisk]||DS.teal, large:true},
-              {label:'Recommendation',  value:result.recommendation, col:REC_COLOR[result.recommendation]||DS.teal, large:false},
-              {label:'MCC Code',        value:result.mcc?.code||'—', col:DS.teal, large:true, sub:result.mcc?.description},
+              {label:'Overall Risk',    value:result.overallRisk,    col:RISK_COLOR[result.overallRisk]||THEME.teal, large:true},
+              {label:'Recommendation',  value:result.recommendation, col:REC_COLOR[result.recommendation]||THEME.teal, large:false},
+              {label:'MCC Code',        value:result.mcc?.code||'—', col:THEME.teal, large:true, sub:result.mcc?.description},
             ].map((k,i)=>(
-              <div key={i} style={{background:DS.white,border:`1px solid ${DS.border}`,borderTop:`3px solid ${k.col}`,borderRadius:8,padding:'16px 18px'}}>
-                <div style={{fontSize:9,color:DS.slate,letterSpacing:'.16em',textTransform:'uppercase',fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700,marginBottom:8}}>{k.label}</div>
+              <div key={i} style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderTop:`3px solid ${k.col}`,borderRadius:8,padding:'16px 18px'}}>
+                <div style={{fontSize:9,color:THEME.slate,letterSpacing:'.16em',textTransform:'uppercase',fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700,marginBottom:8}}>{k.label}</div>
                 <div style={{fontSize:k.large?22:15,fontWeight:700,color:k.col,fontFamily:"'Trebuchet MS',sans-serif",lineHeight:1.2}}>{k.value}</div>
-                {k.sub&&<div style={{fontSize:10,color:DS.slate,marginTop:4}}>{k.sub}</div>}
+                {k.sub&&<div style={{fontSize:10,color:THEME.slate,marginTop:4}}>{k.sub}</div>}
               </div>
             ))}
           </div>
 
           {/* Summary */}
-          <div style={{background:DS.white,border:`1px solid ${DS.border}`,borderLeft:`4px solid ${DS.teal}`,borderRadius:'0 8px 8px 0',padding:'18px 22px',marginBottom:14}}>
-            <div style={{fontSize:10,color:DS.teal,letterSpacing:'.16em',textTransform:'uppercase',fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700,marginBottom:10}}>Executive Summary</div>
-            <p style={{margin:0,fontSize:14,color:DS.charcoal,lineHeight:1.85}}>{result.summary}</p>
+          <div style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderLeft:`4px solid ${THEME.teal}`,borderRadius:'0 8px 8px 0',padding:'18px 22px',marginBottom:14}}>
+            <div style={{fontSize:10,color:THEME.teal,letterSpacing:'.16em',textTransform:'uppercase',fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700,marginBottom:10}}>Executive Summary</div>
+            <p style={{margin:0,fontSize:14,color:THEME.charcoal,lineHeight:1.85}}>{result.summary}</p>
           </div>
 
           {/* Key flags */}
           {(result.keyFlags||[]).length > 0 && (
-            <div style={{background:DS.white,border:`1px solid ${DS.border}`,borderRadius:8,padding:'18px 20px',marginBottom:14}}>
-              <div style={{fontSize:10,color:DS.teal,letterSpacing:'.16em',textTransform:'uppercase',fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700,marginBottom:12}}>Key Signals</div>
+            <div style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderRadius:8,padding:'18px 20px',marginBottom:14}}>
+              <div style={{fontSize:10,color:THEME.teal,letterSpacing:'.16em',textTransform:'uppercase',fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700,marginBottom:12}}>Key Signals</div>
               <div style={{display:'grid',gridTemplateColumns:'repeat(2,1fr)',gap:8}}>
                 {(result.keyFlags||[]).map((f,i)=>{
                   const isNeg=/ban|illegal|criminal|prohibit|fail|decline|critical|missing|absent|lack|no |unverif/i.test(f);
                   const isPos=/pass|valid|certif|verified|authentic|compliant|approve|low risk|established/i.test(f);
                   const icon=isNeg?'✕':isPos?'✓':'·';
-                  const col=isNeg?DS.red:isPos?DS.green:DS.amber;
+                  const col=isNeg?THEME.red:isPos?THEME.green:THEME.amber;
                   return (
-                    <div key={i} style={{display:'flex',gap:10,alignItems:'flex-start',padding:'8px 12px',background:DS.cream,borderRadius:5}}>
+                    <div key={i} style={{display:'flex',gap:10,alignItems:'flex-start',padding:'8px 12px',background:THEME.cream,borderRadius:5}}>
                       <span style={{fontWeight:900,color:col,fontSize:13,lineHeight:1.5,flexShrink:0}}>{icon}</span>
-                      <span style={{fontSize:12,color:DS.charcoal,lineHeight:1.6}}>{f}</span>
+                      <span style={{fontSize:12,color:THEME.charcoal,lineHeight:1.6}}>{f}</span>
                     </div>
                   );
                 })}
@@ -198,11 +198,11 @@ export default function CaseDetailPage() {
           {groups.map(group=>(
             <div key={group} style={{marginBottom:14}}>
               <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:10}}>
-                <div style={{fontFamily:"'Trebuchet MS',sans-serif",fontSize:14,fontWeight:700,color:DS.teal}}>{group}</div>
-                <div style={{flex:1,height:1,background:DS.border}}/>
+                <div style={{fontFamily:"'Trebuchet MS',sans-serif",fontSize:14,fontWeight:700,color:THEME.teal}}>{group}</div>
+                <div style={{flex:1,height:1,background:THEME.border}}/>
               </div>
-              <div style={{background:DS.white,border:`1px solid ${DS.border}`,borderRadius:10,overflow:'hidden'}}>
-                <div style={{display:'grid',gridTemplateColumns:'200px 120px 1fr',background:DS.teal}}>
+              <div style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderRadius:10,overflow:'hidden'}}>
+                <div style={{display:'grid',gridTemplateColumns:'200px 120px 1fr',background:THEME.teal}}>
                   {['Check Parameter','Status','Finding'].map(h=>(
                     <div key={h} style={{padding:'10px 14px',fontSize:9,color:'#fff',fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700,letterSpacing:'.14em',textTransform:'uppercase'}}>{h}</div>
                   ))}
@@ -211,14 +211,14 @@ export default function CaseDetailPage() {
                   const c=(result.checks||{})[ch.id]||{status:'INFO',finding:'—'};
                   const sm=STATUS_MAP[c.status]||STATUS_MAP.INFO;
                   return (
-                    <div key={ch.id} className="check-row" style={{display:'grid',gridTemplateColumns:'200px 120px 1fr',borderBottom:idx<arr.length-1?`1px solid ${DS.border}`:'none',background:idx%2===0?DS.white:DS.cream,transition:'background .15s'}}>
-                      <div style={{padding:'12px 14px',fontSize:13,fontWeight:600,color:DS.charcoal,borderRight:`1px solid ${DS.border}`,display:'flex',alignItems:'center'}}>{ch.label}</div>
-                      <div style={{padding:'12px 14px',borderRight:`1px solid ${DS.border}`,display:'flex',alignItems:'center'}}>
+                    <div key={ch.id} className="check-row" style={{display:'grid',gridTemplateColumns:'200px 120px 1fr',borderBottom:idx<arr.length-1?`1px solid ${THEME.border}`:'none',background:idx%2===0?THEME.white:THEME.cream,transition:'background .15s'}}>
+                      <div style={{padding:'12px 14px',fontSize:13,fontWeight:600,color:THEME.charcoal,borderRight:`1px solid ${THEME.border}`,display:'flex',alignItems:'center'}}>{ch.label}</div>
+                      <div style={{padding:'12px 14px',borderRight:`1px solid ${THEME.border}`,display:'flex',alignItems:'center'}}>
                         <span style={{display:'inline-flex',alignItems:'center',gap:5,padding:'3px 9px',borderRadius:4,background:sm.bg,color:sm.color,border:`1px solid ${sm.border}`,fontSize:9,fontWeight:700,fontFamily:"'Trebuchet MS',sans-serif"}}>
                           {sm.icon} {sm.label}
                         </span>
                       </div>
-                      <div style={{padding:'12px 14px',fontSize:13,color:DS.charcoal,lineHeight:1.65,display:'flex',alignItems:'center'}}>{c.finding}</div>
+                      <div style={{padding:'12px 14px',fontSize:13,color:THEME.charcoal,lineHeight:1.65,display:'flex',alignItems:'center'}}>{c.finding}</div>
                     </div>
                   );
                 })}
@@ -228,18 +228,18 @@ export default function CaseDetailPage() {
 
           {/* Conditions */}
           {(result.conditions||[]).length>0&&(
-            <div style={{background:DS.amberBg,border:'1.5px solid #F7CC7A',borderRadius:10,padding:'18px 22px',marginBottom:14}}>
-              <div style={{fontFamily:"'Trebuchet MS',sans-serif",fontSize:15,fontWeight:700,color:DS.amber,marginBottom:12}}>Conditions for Onboarding</div>
+            <div style={{background:THEME.amberBg,border:'1.5px solid #F7CC7A',borderRadius:10,padding:'18px 22px',marginBottom:14}}>
+              <div style={{fontFamily:"'Trebuchet MS',sans-serif",fontSize:15,fontWeight:700,color:THEME.amber,marginBottom:12}}>Conditions for Onboarding</div>
               {result.conditions.map((c,i)=>(
-                <div key={i} style={{display:'flex',gap:10,fontSize:13,color:DS.charcoal,lineHeight:1.7,marginBottom:8,padding:'8px 12px',background:'rgba(255,255,255,.5)',borderRadius:6}}>
-                  <span style={{fontWeight:700,color:DS.amber,flexShrink:0}}>{i+1}.</span><span>{c}</span>
+                <div key={i} style={{display:'flex',gap:10,fontSize:13,color:THEME.charcoal,lineHeight:1.7,marginBottom:8,padding:'8px 12px',background:'rgba(255,255,255,.5)',borderRadius:6}}>
+                  <span style={{fontWeight:700,color:THEME.amber,flexShrink:0}}>{i+1}.</span><span>{c}</span>
                 </div>
               ))}
             </div>
           )}
 
           {/* Metadata */}
-          <div style={{background:DS.cream,border:`1px solid ${DS.border}`,borderRadius:8,padding:'14px 18px',fontSize:11,color:DS.slate}}>
+          <div style={{background:THEME.cream,border:`1px solid ${THEME.border}`,borderRadius:8,padding:'14px 18px',fontSize:11,color:THEME.slate}}>
             <span>Case ID: {caseData.id}</span>
             <span style={{margin:'0 16px'}}>·</span>
             <span>Submitted by: {caseData.user_name || caseData.user_email}</span>
@@ -254,21 +254,21 @@ export default function CaseDetailPage() {
           {caseData.analyst_decision ? (
             /* Read-only: decision already recorded */
             (() => {
-              const dm = DECISION_MAP[caseData.analyst_decision] || { label: caseData.analyst_decision, color: DS.teal, bg: DS.cream, border: DS.border };
+              const dm = DECISION_MAP[caseData.analyst_decision] || { label: caseData.analyst_decision, color: THEME.teal, bg: THEME.cream, border: THEME.border };
               return (
                 <div style={{marginTop:14,background:dm.bg,border:`1.5px solid ${dm.border}`,borderRadius:10,padding:'18px 22px'}}>
                   <div style={{fontSize:10,color:dm.color,letterSpacing:'.16em',textTransform:'uppercase',fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700,marginBottom:8}}>Analyst Decision</div>
                   <div style={{display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}}>
                     <span style={{fontSize:15,fontWeight:700,color:dm.color,fontFamily:"'Trebuchet MS',sans-serif"}}>{dm.label}</span>
                     {caseData.analyst_notes && (
-                      <span style={{fontSize:13,color:DS.charcoal,borderLeft:`2px solid ${dm.border}`,paddingLeft:12}}>{caseData.analyst_notes}</span>
+                      <span style={{fontSize:13,color:THEME.charcoal,borderLeft:`2px solid ${dm.border}`,paddingLeft:12}}>{caseData.analyst_notes}</span>
                     )}
                   </div>
                   {caseData.decisions?.length > 0 && (
                     <div style={{marginTop:12,paddingTop:10,borderTop:`1px solid ${dm.border}`}}>
-                      <div style={{fontSize:10,color:DS.slate,letterSpacing:'.14em',textTransform:'uppercase',fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700,marginBottom:6}}>Decision history</div>
+                      <div style={{fontSize:10,color:THEME.slate,letterSpacing:'.14em',textTransform:'uppercase',fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700,marginBottom:6}}>Decision history</div>
                       {caseData.decisions.map(d => (
-                        <div key={d.id} style={{fontSize:12,color:DS.charcoal,marginBottom:4}}>
+                        <div key={d.id} style={{fontSize:12,color:THEME.charcoal,marginBottom:4}}>
                           <strong>{(DECISION_MAP[d.decision] || {label:d.decision}).label}</strong>
                           {' '}by {d.user_name || d.user_email} on {new Date(d.created_at).toLocaleString('en-IN')}
                           {d.notes ? ` — ${d.notes}` : ''}
@@ -281,13 +281,13 @@ export default function CaseDetailPage() {
             })()
           ) : isManager && caseData.status === 'completed' ? (
             /* Action form: manager, completed, no prior decision */
-            <div style={{marginTop:14,background:DS.white,border:`1px solid ${DS.border}`,borderRadius:10,padding:'18px 22px'}}>
-              <div style={{fontSize:10,color:DS.teal,letterSpacing:'.16em',textTransform:'uppercase',fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700,marginBottom:14}}>Record Decision</div>
+            <div style={{marginTop:14,background:THEME.white,border:`1px solid ${THEME.border}`,borderRadius:10,padding:'18px 22px'}}>
+              <div style={{fontSize:10,color:THEME.teal,letterSpacing:'.16em',textTransform:'uppercase',fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700,marginBottom:14}}>Record Decision</div>
               <div style={{display:'flex',gap:8,marginBottom:14,flexWrap:'wrap'}}>
                 {DECISION_BTNS.map(btn=>(
                   <button key={btn.value} onClick={()=>setDecision(btn.value)}
                     style={{padding:'9px 16px',borderRadius:6,border:`1.5px solid ${btn.color}`,cursor:'pointer',fontSize:12,fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700,letterSpacing:'.06em',transition:'all .15s',
-                      background: decision===btn.value ? btn.color : DS.white,
+                      background: decision===btn.value ? btn.color : THEME.white,
                       color:      decision===btn.value ? '#fff'     : btn.color,
                     }}>
                     {btn.label}
@@ -295,17 +295,17 @@ export default function CaseDetailPage() {
                 ))}
               </div>
               <textarea value={notes} onChange={e=>setNotes(e.target.value)} rows={3} placeholder="Optional analyst notes…"
-                style={{width:'100%',border:`1.5px solid ${DS.border}`,borderRadius:6,padding:'10px 12px',fontSize:13,fontFamily:'Calibri,Arial,sans-serif',color:DS.charcoal,resize:'vertical',marginBottom:12,boxSizing:'border-box'}}/>
+                style={{width:'100%',border:`1.5px solid ${THEME.border}`,borderRadius:6,padding:'10px 12px',fontSize:13,fontFamily:'Calibri,Arial,sans-serif',color:THEME.charcoal,resize:'vertical',marginBottom:12,boxSizing:'border-box'}}/>
               {decisionError && (
-                <div style={{background:DS.redBg,border:'1.5px solid #EBA9A7',borderRadius:6,padding:'8px 12px',fontSize:12,color:DS.red,marginBottom:10}}>{decisionError}</div>
+                <div style={{background:THEME.redBg,border:'1.5px solid #EBA9A7',borderRadius:6,padding:'8px 12px',fontSize:12,color:THEME.red,marginBottom:10}}>{decisionError}</div>
               )}
               <button onClick={handleDecision} disabled={!decision||submitting}
-                style={{padding:'10px 28px',background:(!decision||submitting)?DS.slate:DS.teal,color:'#fff',border:'none',borderRadius:6,cursor:(!decision||submitting)?'not-allowed':'pointer',fontSize:11,fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700,letterSpacing:'.1em',textTransform:'uppercase',transition:'background .2s'}}>
+                style={{padding:'10px 28px',background:(!decision||submitting)?THEME.slate:THEME.teal,color:'#fff',border:'none',borderRadius:6,cursor:(!decision||submitting)?'not-allowed':'pointer',fontSize:11,fontFamily:"'Trebuchet MS',sans-serif",fontWeight:700,letterSpacing:'.1em',textTransform:'uppercase',transition:'background .2s'}}>
                 {submitting ? 'Saving…' : 'Submit Decision'}
               </button>
             </div>
           ) : !isManager && !caseData.analyst_decision && caseData.status === 'completed' ? (
-            <div style={{marginTop:14,padding:'12px 16px',background:DS.cream,border:`1px solid ${DS.border}`,borderRadius:8,fontSize:12,color:DS.slate,fontStyle:'italic'}}>
+            <div style={{marginTop:14,padding:'12px 16px',background:THEME.cream,border:`1px solid ${THEME.border}`,borderRadius:8,fontSize:12,color:THEME.slate,fontStyle:'italic'}}>
               Decision pending manager review.
             </div>
           ) : null}

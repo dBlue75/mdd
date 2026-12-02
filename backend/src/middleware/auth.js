@@ -5,7 +5,7 @@ const config = require('../config');
 const { Users } = require('../models');
 
 /**
- * Verifies JWT from the httpOnly cookie `ds_jwt` (browser clients) or from
+ * Verifies JWT from the httpOnly cookie `mdd_jwt` (browser clients) or from
  * the Authorization Bearer header (API/curl clients). Cookie takes precedence.
  *
  * The user is then re-loaded from the database on every request, so a
@@ -15,7 +15,7 @@ const { Users } = require('../models');
  */
 async function authenticate(req, res, next) {
   // Prefer httpOnly cookie; fall back to Authorization header for API clients
-  let token = req.cookies?.ds_jwt;
+  let token = req.cookies?.mdd_jwt;
 
   if (!token) {
     const authHeader = req.headers['authorization'];

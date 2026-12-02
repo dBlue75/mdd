@@ -92,7 +92,7 @@ describe('JWT Authentication — token verification', () => {
 
   test('extracts JWT from httpOnly cookie (preferred)', async () => {
     const next = jest.fn(() => { nextCalled = true; });
-    mockReq.cookies.ds_jwt = TEST_TOKEN;
+    mockReq.cookies.mdd_jwt = TEST_TOKEN;
 
     await authenticate(mockReq, mockRes, next);
 
@@ -119,7 +119,7 @@ describe('JWT Authentication — token verification', () => {
       config.jwt.secret
     );
 
-    mockReq.cookies.ds_jwt = TEST_TOKEN;
+    mockReq.cookies.mdd_jwt = TEST_TOKEN;
     mockReq.headers.authorization = `Bearer ${adminToken}`;
 
     await authenticate(mockReq, mockRes, next);
@@ -145,7 +145,7 @@ describe('JWT Authentication — token verification', () => {
       { expiresIn: '-1s' }  // already expired
     );
 
-    mockReq.cookies.ds_jwt = expiredToken;
+    mockReq.cookies.mdd_jwt = expiredToken;
 
     await authenticate(mockReq, mockRes, next);
 
@@ -156,7 +156,7 @@ describe('JWT Authentication — token verification', () => {
 
   test('rejects invalid/tampered JWT', async () => {
     const next = jest.fn();
-    mockReq.cookies.ds_jwt = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.invalid.signature';
+    mockReq.cookies.mdd_jwt = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.invalid.signature';
 
     await authenticate(mockReq, mockRes, next);
 
@@ -178,7 +178,7 @@ describe('JWT Authentication — token verification', () => {
   test('rejects a valid token whose user has been deactivated', async () => {
     const next = jest.fn();
     mockUsers.findById.mockResolvedValue({ ...TEST_USER, is_active: false });
-    mockReq.cookies.ds_jwt = TEST_TOKEN;
+    mockReq.cookies.mdd_jwt = TEST_TOKEN;
 
     await authenticate(mockReq, mockRes, next);
 
@@ -189,7 +189,7 @@ describe('JWT Authentication — token verification', () => {
   test('rejects a valid token whose user no longer exists', async () => {
     const next = jest.fn();
     mockUsers.findById.mockResolvedValue(null);
-    mockReq.cookies.ds_jwt = TEST_TOKEN;
+    mockReq.cookies.mdd_jwt = TEST_TOKEN;
 
     await authenticate(mockReq, mockRes, next);
 
@@ -201,7 +201,7 @@ describe('JWT Authentication — token verification', () => {
     const next = jest.fn();
     // Token still says analyst; the user has since been demoted/promoted in the DB
     mockUsers.findById.mockResolvedValue({ ...TEST_USER, role: 'manager' });
-    mockReq.cookies.ds_jwt = TEST_TOKEN;
+    mockReq.cookies.mdd_jwt = TEST_TOKEN;
 
     await authenticate(mockReq, mockRes, next);
 
@@ -213,7 +213,7 @@ describe('JWT Authentication — token verification', () => {
     const next = jest.fn();
     const boom = new Error('db down');
     mockUsers.findById.mockRejectedValue(boom);
-    mockReq.cookies.ds_jwt = TEST_TOKEN;
+    mockReq.cookies.mdd_jwt = TEST_TOKEN;
 
     await authenticate(mockReq, mockRes, next);
 
@@ -361,16 +361,16 @@ describe('Login endpoint — credentials validation', () => {
     expect(JSON.stringify(res.body)).not.toContain(TEST_TOKEN);
 
     const cookie = res.headers['set-cookie'].join(';');
-    expect(cookie).toContain('ds_jwt=');
+    expect(cookie).toContain('mdd_jwt=');
     expect(cookie).toMatch(/HttpOnly/i);
     expect(cookie).toMatch(/SameSite=Strict/i);
   });
 });
 
 describe('Logout endpoint', () => {
-  test('clears ds_jwt httpOnly cookie', () => {
+  test('clears mdd_jwt httpOnly cookie', () => {
     // Validated in auth.js POST /logout:
-    // res.clearCookie('ds_jwt', { httpOnly: true, sameSite: 'strict' });
+    // res.clearCookie('mdd_jwt', { httpOnly: true, sameSite: 'strict' });
     // res.json({ message: 'Logged out' });
     expect(true).toBe(true);
   });
@@ -379,7 +379,7 @@ describe('Logout endpoint', () => {
 describe('Cookie security', () => {
   test('httpOnly flag prevents XSS token theft', () => {
     // Configured in auth.js:
-    // res.cookie('ds_jwt', token, {
+    // res.cookie('mdd_jwt', token, {
     //   httpOnly: true,  // not accessible to JavaScript
     //   secure: config.isProd,
     //   sameSite: 'strict'

@@ -1,4 +1,4 @@
-# DS Authenticate — Local Development Environment
+# MDD — Local Development Environment
 # Usage: docker-compose up
 # Frontend: http://localhost:3000
 # Backend: http://localhost:5000
@@ -10,11 +10,11 @@ services:
   # PostgreSQL Database
   postgres:
     image: postgres:15-alpine
-    container_name: ds-auth-postgres
+    container_name: mdd-postgres
     environment:
       POSTGRES_USER: ${DB_USER:-postgres}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
-      POSTGRES_DB: ${DB_NAME:-ds_authenticate}
+      POSTGRES_DB: ${DB_NAME:-mdd}
       POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=en_US.UTF-8"
     ports:
       # Bound to localhost only: the DB must not be reachable from other machines
@@ -23,17 +23,17 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ./backend/scripts/init-db.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-ds_authenticate}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-mdd}"]
       interval: 10s
       timeout: 5s
       retries: 5
     networks:
-      - ds-auth-network
+      - mdd-network
 
   # Redis Cache & Job Queue
   redis:
     image: redis:7-alpine
-    container_name: ds-auth-redis
+    container_name: mdd-redis
     ports:
       - "127.0.0.1:6379:6379"
     command: redis-server --appendonly yes
@@ -45,14 +45,14 @@ services:
       timeout: 5s
       retries: 5
     networks:
-      - ds-auth-network
+      - mdd-network
 
   # Node.js Backend API
   backend:
     build:
       context: .
       dockerfile: docker/Dockerfile.backend
-    container_name: ds-auth-backend
+    container_name: mdd-backend
     depends_on:
       postgres:
         condition: service_healthy
@@ -70,7 +70,7 @@ services:
       LOG_FORMAT: json
 
       # Database — points to the postgres container on the Docker network
-      DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/${DB_NAME:-ds_authenticate}
+      DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/${DB_NAME:-mdd}
 
       # Redis — points to the redis container on the Docker network
       REDIS_URL: redis://redis:6379
@@ -89,7 +89,7 @@ services:
       - ./data:/app/data:ro
       - ./tests:/app/tests
     networks:
-      - ds-auth-network
+      - mdd-network
     healthcheck:
       test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:5000/health"]
       interval: 10s
@@ -100,7 +100,7 @@ services:
   # React Frontend Development Server
   frontend:
     image: node:20-alpine
-    container_name: ds-auth-frontend
+    container_name: mdd-frontend
     working_dir: /app
     command: sh -c "npm install && npm run dev"
     depends_on:
@@ -108,14 +108,14 @@ services:
         condition: service_healthy
     environment:
       NODE_ENV: development
-      # VITE_API_BASE_URL intentionally NOT set — Vite proxy handles /api → ds-auth-backend:5000
+      # VITE_API_BASE_URL intentionally NOT set — Vite proxy handles /api → mdd-backend:5000
     ports:
       - "127.0.0.1:3000:3000"
     volumes:
       - ./frontend:/app:cached
       - /app/node_modules
     networks:
-      - ds-auth-network
+      - mdd-network
     healthcheck:
       # BusyBox wget (Alpine) does not support --spider; use 127.0.0.1 — Alpine
       # resolves 'localhost' to ::1 (IPv6) but Vite only binds IPv4 0.0.0.0
@@ -129,7 +129,7 @@ services:
     tty: true
 
 networks:
-  ds-auth-network:
+  mdd-network:
     driver: bridge
 
 volumes:

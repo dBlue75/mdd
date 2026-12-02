@@ -19,7 +19,7 @@ router.post('/login', async (req, res) => {
   const result = await login(email, password);
 
   // Set JWT in httpOnly cookie — not accessible to JavaScript, preventing XSS token theft
-  res.cookie('ds_jwt', result.token, {
+  res.cookie('mdd_jwt', result.token, {
     httpOnly: true,
     secure:   config.isProd,         // HTTPS only in production
     sameSite: 'strict',
@@ -32,7 +32,7 @@ router.post('/login', async (req, res) => {
 
 // POST /api/auth/logout
 router.post('/logout', authenticate, (req, res) => {
-  res.clearCookie('ds_jwt', { httpOnly: true, secure: config.isProd, sameSite: 'strict' });
+  res.clearCookie('mdd_jwt', { httpOnly: true, secure: config.isProd, sameSite: 'strict' });
   res.json({ message: 'Logged out' });
 });
 
@@ -63,7 +63,7 @@ router.post('/refresh', authenticate, async (req, res) => {
   };
   const newToken = jwt.sign(payload, config.jwt.secret, { expiresIn: config.jwt.expiry });
 
-  res.cookie('ds_jwt', newToken, {
+  res.cookie('mdd_jwt', newToken, {
     httpOnly: true,
     secure:   config.isProd,
     sameSite: 'strict',

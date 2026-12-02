@@ -1,7 +1,7 @@
-// Shared DS brand palette and compliance check constants.
+// Shared THEME brand palette and compliance check constants.
 // Single source of truth — import from here, do not copy-paste into pages.
 
-export const DS = {
+export const THEME = {
   teal:     '#028090',
   mint:     '#00A896',
   cream:    '#F5F5F5',
@@ -155,33 +155,33 @@ export const CHECKS = [
 ];
 
 export const STATUS_MAP = {
-  PASS:     { label: 'PASS',          icon: '✓', color: DS.green,   bg: DS.greenBg, border: '#A3D9B8' },
-  CAUTION:  { label: 'CAUTION',       icon: '!', color: DS.amber,   bg: DS.amberBg, border: '#F7CC7A' },
-  FAIL:     { label: 'FAIL',          icon: '✕', color: DS.red,     bg: DS.redBg,   border: '#EBA9A7' },
+  PASS:     { label: 'PASS',          icon: '✓', color: THEME.green,   bg: THEME.greenBg, border: '#A3D9B8' },
+  CAUTION:  { label: 'CAUTION',       icon: '!', color: THEME.amber,   bg: THEME.amberBg, border: '#F7CC7A' },
+  FAIL:     { label: 'FAIL',          icon: '✕', color: THEME.red,     bg: THEME.redBg,   border: '#EBA9A7' },
   CRITICAL: { label: 'CRITICAL FAIL', icon: '✕', color: '#B02020',  bg: '#FBEAEA',  border: '#E08080' },
-  INFO:     { label: 'INFO',          icon: 'i', color: DS.teal,    bg: '#E8F4F6',  border: '#9EC8CE' },
+  INFO:     { label: 'INFO',          icon: 'i', color: THEME.teal,    bg: '#E8F4F6',  border: '#9EC8CE' },
 };
 
 export const RISK_COLOR = {
-  LOW:           DS.green,
-  'MEDIUM-LOW':  DS.green,
-  MEDIUM:        DS.amber,
-  HIGH:          DS.red,
+  LOW:           THEME.green,
+  'MEDIUM-LOW':  THEME.green,
+  MEDIUM:        THEME.amber,
+  HIGH:          THEME.red,
   CRITICAL:      '#B02020',
 };
 
 export const REC_COLOR = {
-  APPROVE:                   DS.green,
-  'APPROVE WITH CONDITIONS': DS.amber,
-  DECLINE:                   DS.red,
+  APPROVE:                   THEME.green,
+  'APPROVE WITH CONDITIONS': THEME.amber,
+  DECLINE:                   THEME.red,
 };
 
 export const GROUP_META = {
-  'Website Checks':      { color: DS.teal,  label: 'Domain A — Website',       count: 8 },
-  'Public Domain Checks':{ color: DS.mint,  label: 'Domain B — Public Signals', count: 5 },
-  'Additional Checks':   { color: DS.slate, label: 'Domain C — Additional',     count: 3 },
+  'Website Checks':      { color: THEME.teal,  label: 'Domain A — Website',       count: 8 },
+  'Public Domain Checks':{ color: THEME.mint,  label: 'Domain B — Public Signals', count: 5 },
+  'Additional Checks':   { color: THEME.slate, label: 'Domain C — Additional',     count: 3 },
 };
 
 export function scoreColor(s) {
-  return s <= 300 ? DS.red : s <= 600 ? DS.amber : DS.green;
+  return s <= 300 ? THEME.red : s <= 600 ? THEME.amber : THEME.green;
 }

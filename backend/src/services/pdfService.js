@@ -10,7 +10,7 @@ function esc(v) {
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-const DS = {
+const THEME = {
   teal:    '#028090',
   mint:    '#00A896',
   cream:   '#F5F5F5',
@@ -27,25 +27,25 @@ const DS = {
 };
 
 const STATUS_MAP = {
-  PASS:     { label:'PASS',          icon:'✓', color:DS.green,   bg:DS.greenBg,  border:'#A8DFC0' },
-  CAUTION:  { label:'CAUTION',       icon:'!', color:DS.amber,   bg:DS.amberBg,  border:'#F7CC7A' },
-  FAIL:     { label:'FAIL',          icon:'✕', color:DS.red,     bg:DS.redBg,    border:'#EBA9A7' },
+  PASS:     { label:'PASS',          icon:'✓', color:THEME.green,   bg:THEME.greenBg,  border:'#A8DFC0' },
+  CAUTION:  { label:'CAUTION',       icon:'!', color:THEME.amber,   bg:THEME.amberBg,  border:'#F7CC7A' },
+  FAIL:     { label:'FAIL',          icon:'✕', color:THEME.red,     bg:THEME.redBg,    border:'#EBA9A7' },
   CRITICAL: { label:'CRITICAL FAIL', icon:'✕', color:'#B02020',  bg:'#FBEAEA',   border:'#D88080' },
-  INFO:     { label:'INFO',          icon:'i', color:DS.teal,    bg:'#E8F4F6',   border:DS.border  },
+  INFO:     { label:'INFO',          icon:'i', color:THEME.teal,    bg:'#E8F4F6',   border:THEME.border  },
 };
 
 const RISK_COLOR = {
-  LOW:          DS.green,
+  LOW:          THEME.green,
   'MEDIUM-LOW': '#5BA85A',
-  MEDIUM:       DS.amber,
-  HIGH:         DS.red,
+  MEDIUM:       THEME.amber,
+  HIGH:         THEME.red,
   CRITICAL:     '#B02020',
 };
 
 const REC_COLOR = {
-  APPROVE:                  DS.green,
-  'APPROVE WITH CONDITIONS': DS.amber,
-  DECLINE:                  DS.red,
+  APPROVE:                  THEME.green,
+  'APPROVE WITH CONDITIONS': THEME.amber,
+  DECLINE:                  THEME.red,
 };
 
 // All 16 checks in domain order
@@ -88,16 +88,16 @@ function detailedSection(checks, checkData, partLabel) {
     const narrative = esc(c.assessment || c.finding || '—');
     return `
 <div style="margin-bottom:18px;page-break-inside:avoid">
-  <div style="display:flex;align-items:flex-start;gap:12px;padding:14px 18px;background:${DS.white};border:1px solid ${DS.border};border-left:4px solid ${s.color};border-radius:0 8px 8px 0">
+  <div style="display:flex;align-items:flex-start;gap:12px;padding:14px 18px;background:${THEME.white};border:1px solid ${THEME.border};border-left:4px solid ${s.color};border-radius:0 8px 8px 0">
     <div style="flex-shrink:0;text-align:center;min-width:40px">
-      <div style="font-size:10px;font-weight:700;color:${DS.teal};font-family:'Trebuchet MS',sans-serif;letter-spacing:.1em">${ch.num}</div>
+      <div style="font-size:10px;font-weight:700;color:${THEME.teal};font-family:'Trebuchet MS',sans-serif;letter-spacing:.1em">${ch.num}</div>
     </div>
     <div style="flex:1">
       <div style="display:flex;align-items:center;gap:10;margin-bottom:8px;flex-wrap:wrap;gap:8px">
-        <span style="font-size:13px;font-weight:700;color:${DS.charcoal};font-family:'Trebuchet MS',sans-serif">${ch.label}</span>
+        <span style="font-size:13px;font-weight:700;color:${THEME.charcoal};font-family:'Trebuchet MS',sans-serif">${ch.label}</span>
         ${statusBadge(c.status)}
       </div>
-      <p style="margin:0;font-size:12px;color:${DS.charcoal};line-height:1.8">${narrative}</p>
+      <p style="margin:0;font-size:12px;color:${THEME.charcoal};line-height:1.8">${narrative}</p>
     </div>
   </div>
 </div>`;
@@ -120,8 +120,8 @@ function buildHtml(result, opts = {}) {
     ? `DDR-${year}-${String(opts.caseId).replace(/-/g, '').slice(0, 8).toUpperCase()}`
     : `DDR-${year}-${String(Math.floor(Math.random() * 900000) + 100000)}`;
 
-  const rCol   = RISK_COLOR[result.overallRisk] || DS.teal;
-  const recCol = REC_COLOR[result.suggested_disposition || result.recommendation] || DS.teal;
+  const rCol   = RISK_COLOR[result.overallRisk] || THEME.teal;
+  const recCol = REC_COLOR[result.suggested_disposition || result.recommendation] || THEME.teal;
   const disp   = result.suggested_disposition || result.recommendation || '—';
 
   const passes   = ALL_CHECKS.filter(ch => checkData[ch.id]?.status === 'PASS').length;
@@ -144,33 +144,33 @@ function buildHtml(result, opts = {}) {
     ['Report Date',         generated],
     ['Report Reference',    refNum],
     ['Classification',      'CONFIDENTIAL'],
-  ].map((r, i) => `<tr style="background:${i%2===0?DS.white:DS.cream}">
-    <td style="padding:8px 14px;font-size:11px;font-weight:700;color:${DS.slate};border-right:1px solid ${DS.border};width:200px;white-space:nowrap">${r[0]}</td>
-    <td style="padding:8px 14px;font-size:12px;color:${DS.charcoal}">${esc(r[1])}</td>
+  ].map((r, i) => `<tr style="background:${i%2===0?THEME.white:THEME.cream}">
+    <td style="padding:8px 14px;font-size:11px;font-weight:700;color:${THEME.slate};border-right:1px solid ${THEME.border};width:200px;white-space:nowrap">${r[0]}</td>
+    <td style="padding:8px 14px;font-size:12px;color:${THEME.charcoal}">${esc(r[1])}</td>
   </tr>`).join('');
 
   // Check matrix rows
   const matrixRows = ALL_CHECKS.map((ch, i) => {
     const c = checkData[ch.id] || { status:'INFO', finding:'—' };
-    return `<tr style="background:${i%2===0?DS.white:DS.cream}">
-      <td style="padding:8px 10px;font-size:10px;font-weight:700;color:${DS.teal};font-family:'Trebuchet MS',sans-serif;width:48px;text-align:center">${ch.num}</td>
-      <td style="padding:8px 10px;font-size:11px;font-weight:600;color:${DS.charcoal};border-right:1px solid ${DS.border}">${ch.label}</td>
-      <td style="padding:8px 10px;border-right:1px solid ${DS.border};width:130px">${statusBadge(c.status)}</td>
-      <td style="padding:8px 10px;font-size:11px;color:${DS.charcoal};line-height:1.6">${esc(c.finding || '—')}</td>
+    return `<tr style="background:${i%2===0?THEME.white:THEME.cream}">
+      <td style="padding:8px 10px;font-size:10px;font-weight:700;color:${THEME.teal};font-family:'Trebuchet MS',sans-serif;width:48px;text-align:center">${ch.num}</td>
+      <td style="padding:8px 10px;font-size:11px;font-weight:600;color:${THEME.charcoal};border-right:1px solid ${THEME.border}">${ch.label}</td>
+      <td style="padding:8px 10px;border-right:1px solid ${THEME.border};width:130px">${statusBadge(c.status)}</td>
+      <td style="padding:8px 10px;font-size:11px;color:${THEME.charcoal};line-height:1.6">${esc(c.finding || '—')}</td>
     </tr>`;
   }).join('');
 
   const keyFlagRows = (result.keyFlags || []).map(f => {
     const isNeg = /ban|illegal|criminal|prohibit|fail|decline|critical|missing|absent|lack|no |unverif/i.test(f);
     const isPos = /pass|valid|certif|verified|authentic|compliant|approve|low risk|established/i.test(f);
-    const icon  = isNeg ? `<span style="color:${DS.red};font-weight:900">✕</span>` : isPos ? `<span style="color:${DS.green};font-weight:900">✓</span>` : `<span style="color:${DS.amber};font-weight:900">·</span>`;
-    return `<li style="display:flex;gap:8px;font-size:11px;color:${DS.charcoal};margin-bottom:6px;line-height:1.6;list-style:none;padding:6px 10px;background:${DS.cream};border-radius:4px">${icon}<span>${esc(f)}</span></li>`;
+    const icon  = isNeg ? `<span style="color:${THEME.red};font-weight:900">✕</span>` : isPos ? `<span style="color:${THEME.green};font-weight:900">✓</span>` : `<span style="color:${THEME.amber};font-weight:900">·</span>`;
+    return `<li style="display:flex;gap:8px;font-size:11px;color:${THEME.charcoal};margin-bottom:6px;line-height:1.6;list-style:none;padding:6px 10px;background:${THEME.cream};border-radius:4px">${icon}<span>${esc(f)}</span></li>`;
   }).join('');
 
   const conditionsBlock = (result.conditions || []).length
-    ? `<div style="margin-top:16px;background:${DS.amberBg};border:1.5px solid #F7CC7A;border-radius:6px;padding:16px 20px;page-break-inside:avoid">
-        <div style="font-size:9px;text-transform:uppercase;letter-spacing:.16em;color:${DS.amber};font-family:'Trebuchet MS',sans-serif;margin-bottom:10px;font-weight:700">Conditions for Onboarding</div>
-        <ol style="padding-left:18px;margin:0">${result.conditions.map(c => `<li style="font-size:11px;color:${DS.charcoal};margin-bottom:5px;line-height:1.6">${esc(c)}</li>`).join('')}</ol>
+    ? `<div style="margin-top:16px;background:${THEME.amberBg};border:1.5px solid #F7CC7A;border-radius:6px;padding:16px 20px;page-break-inside:avoid">
+        <div style="font-size:9px;text-transform:uppercase;letter-spacing:.16em;color:${THEME.amber};font-family:'Trebuchet MS',sans-serif;margin-bottom:10px;font-weight:700">Conditions for Onboarding</div>
+        <ol style="padding-left:18px;margin:0">${result.conditions.map(c => `<li style="font-size:11px;color:${THEME.charcoal};margin-bottom:5px;line-height:1.6">${esc(c)}</li>`).join('')}</ol>
       </div>`
     : '';
 
@@ -179,12 +179,12 @@ function buildHtml(result, opts = {}) {
 <title>DDR — ${esc(result.merchantName || result.domain)} — ${refNum}</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:Calibri,Arial,sans-serif;background:#fff;color:${DS.charcoal};padding:28px 36px;max-width:980px;margin:0 auto;font-size:13px}
+body{font-family:Calibri,Arial,sans-serif;background:#fff;color:${THEME.charcoal};padding:28px 36px;max-width:980px;margin:0 auto;font-size:13px}
 h1,h2,h3{font-family:'Trebuchet MS','Arial Black',sans-serif}
-.sec-heading{font-size:9px;text-transform:uppercase;letter-spacing:.2em;color:${DS.teal};font-family:'Trebuchet MS',sans-serif;font-weight:700;padding-bottom:6px;border-bottom:2px solid ${DS.teal};margin:24px 0 14px}
-.part-heading{font-size:13px;font-weight:700;color:#fff;font-family:'Trebuchet MS',sans-serif;padding:10px 18px;background:${DS.teal};border-radius:6px 6px 0 0;margin-bottom:0}
+.sec-heading{font-size:9px;text-transform:uppercase;letter-spacing:.2em;color:${THEME.teal};font-family:'Trebuchet MS',sans-serif;font-weight:700;padding-bottom:6px;border-bottom:2px solid ${THEME.teal};margin:24px 0 14px}
+.part-heading{font-size:13px;font-weight:700;color:#fff;font-family:'Trebuchet MS',sans-serif;padding:10px 18px;background:${THEME.teal};border-radius:6px 6px 0 0;margin-bottom:0}
 table{width:100%;border-collapse:collapse}
-thead tr{background:${DS.teal}}
+thead tr{background:${THEME.teal}}
 thead th{color:#fff;padding:9px 10px;text-align:left;font-size:8px;text-transform:uppercase;letter-spacing:.14em;font-family:'Trebuchet MS',sans-serif}
 @page{size:A4;margin:18mm 14mm}
 @media print{
@@ -195,11 +195,11 @@ thead th{color:#fff;padding:9px 10px;text-align:left;font-size:8px;text-transfor
 </style></head><body>
 
 <!-- ══════════════════════════════════════════════════════════ COVER PAGE -->
-<div style="min-height:260px;background:linear-gradient(135deg,${DS.teal} 0%,${DS.mint} 100%);padding:32px 36px;border-radius:10px;margin-bottom:24px;position:relative;overflow:hidden">
+<div style="min-height:260px;background:linear-gradient(135deg,${THEME.teal} 0%,${THEME.mint} 100%);padding:32px 36px;border-radius:10px;margin-bottom:24px;position:relative;overflow:hidden">
   <div style="position:absolute;right:-60px;top:-60px;width:280px;height:280px;border-radius:50%;background:rgba(255,255,255,.06)"></div>
   <div style="position:absolute;right:60px;bottom:-40px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.04)"></div>
   <div style="position:relative;z-index:1">
-    <div style="font-size:9px;color:rgba(255,255,255,.6);letter-spacing:.22em;text-transform:uppercase;font-family:'Trebuchet MS',sans-serif;margin-bottom:16px">DS Authenticate · Merchant Intelligence Platform · BFSI India</div>
+    <div style="font-size:9px;color:rgba(255,255,255,.6);letter-spacing:.22em;text-transform:uppercase;font-family:'Trebuchet MS',sans-serif;margin-bottom:16px">MDD · Merchant Intelligence Platform · BFSI India</div>
     <h1 style="font-size:22px;font-weight:700;color:#fff;margin-bottom:6px;line-height:1.2">MERCHANT DUE DILIGENCE REPORT</h1>
     <div style="font-size:14px;color:rgba(255,255,255,.8);margin-bottom:20px">${esc(result.domain || '—')}</div>
     <div style="display:flex;flex-wrap:wrap;gap:10px">
@@ -212,44 +212,44 @@ thead th{color:#fff;padding:9px 10px;text-align:left;font-size:8px;text-transfor
 
 <!-- Risk / Disposition summary bar -->
 <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-bottom:24px">
-  <div style="border:1px solid ${DS.border};border-top:3px solid ${rCol};border-radius:6px;padding:12px 14px;background:${DS.cream}">
-    <div style="font-size:8px;text-transform:uppercase;letter-spacing:.16em;color:${DS.slate};font-family:'Trebuchet MS',sans-serif;font-weight:700;margin-bottom:6px">Overall Risk</div>
+  <div style="border:1px solid ${THEME.border};border-top:3px solid ${rCol};border-radius:6px;padding:12px 14px;background:${THEME.cream}">
+    <div style="font-size:8px;text-transform:uppercase;letter-spacing:.16em;color:${THEME.slate};font-family:'Trebuchet MS',sans-serif;font-weight:700;margin-bottom:6px">Overall Risk</div>
     <div style="font-size:18px;font-weight:700;color:${rCol};font-family:'Trebuchet MS',sans-serif">${esc(result.overallRisk || '—')}</div>
   </div>
-  <div style="border:1px solid ${DS.border};border-top:3px solid ${recCol};border-radius:6px;padding:12px 14px;background:${DS.cream}">
-    <div style="font-size:8px;text-transform:uppercase;letter-spacing:.16em;color:${DS.slate};font-family:'Trebuchet MS',sans-serif;font-weight:700;margin-bottom:6px">Disposition</div>
+  <div style="border:1px solid ${THEME.border};border-top:3px solid ${recCol};border-radius:6px;padding:12px 14px;background:${THEME.cream}">
+    <div style="font-size:8px;text-transform:uppercase;letter-spacing:.16em;color:${THEME.slate};font-family:'Trebuchet MS',sans-serif;font-weight:700;margin-bottom:6px">Disposition</div>
     <div style="font-size:12px;font-weight:700;color:${recCol};font-family:'Trebuchet MS',sans-serif;line-height:1.3">${esc(disp)}</div>
   </div>
-  <div style="border:1px solid ${DS.border};border-top:3px solid ${DS.teal};border-radius:6px;padding:12px 14px;background:${DS.cream}">
-    <div style="font-size:8px;text-transform:uppercase;letter-spacing:.16em;color:${DS.slate};font-family:'Trebuchet MS',sans-serif;font-weight:700;margin-bottom:6px">MCC Code</div>
-    <div style="font-size:18px;font-weight:700;color:${DS.teal};font-family:'Trebuchet MS',sans-serif">${esc(result.mcc?.code || '—')}</div>
-    <div style="font-size:9px;color:${DS.slate};margin-top:2px">${esc(result.mcc?.description || '')}</div>
+  <div style="border:1px solid ${THEME.border};border-top:3px solid ${THEME.teal};border-radius:6px;padding:12px 14px;background:${THEME.cream}">
+    <div style="font-size:8px;text-transform:uppercase;letter-spacing:.16em;color:${THEME.slate};font-family:'Trebuchet MS',sans-serif;font-weight:700;margin-bottom:6px">MCC Code</div>
+    <div style="font-size:18px;font-weight:700;color:${THEME.teal};font-family:'Trebuchet MS',sans-serif">${esc(result.mcc?.code || '—')}</div>
+    <div style="font-size:9px;color:${THEME.slate};margin-top:2px">${esc(result.mcc?.description || '')}</div>
   </div>
-  <div style="border:1px solid ${DS.border};border-top:3px solid ${DS.slate};border-radius:6px;padding:12px 14px;background:${DS.cream}">
-    <div style="font-size:8px;text-transform:uppercase;letter-spacing:.16em;color:${DS.slate};font-family:'Trebuchet MS',sans-serif;font-weight:700;margin-bottom:6px">Check Summary</div>
+  <div style="border:1px solid ${THEME.border};border-top:3px solid ${THEME.slate};border-radius:6px;padding:12px 14px;background:${THEME.cream}">
+    <div style="font-size:8px;text-transform:uppercase;letter-spacing:.16em;color:${THEME.slate};font-family:'Trebuchet MS',sans-serif;font-weight:700;margin-bottom:6px">Check Summary</div>
     <div style="font-size:12px;font-weight:700;font-family:'Trebuchet MS',sans-serif">
-      <span style="color:${DS.green}">${passes} PASS</span> &nbsp;
-      <span style="color:${DS.amber}">${cautions} CAUTION</span> &nbsp;
-      <span style="color:${DS.red}">${fails} FAIL</span>
+      <span style="color:${THEME.green}">${passes} PASS</span> &nbsp;
+      <span style="color:${THEME.amber}">${cautions} CAUTION</span> &nbsp;
+      <span style="color:${THEME.red}">${fails} FAIL</span>
     </div>
   </div>
 </div>
 
 <!-- ══════════════════════════════════════════════════════════ MERCHANT IDENTITY -->
 <div class="sec-heading">1. Merchant Identity</div>
-<div style="border:1px solid ${DS.border};border-radius:8px;overflow:hidden;margin-bottom:0">
+<div style="border:1px solid ${THEME.border};border-radius:8px;overflow:hidden;margin-bottom:0">
   <table><tbody>${identityRows}</tbody></table>
 </div>
 
 <!-- ══════════════════════════════════════════════════════════ EXECUTIVE SUMMARY -->
 <div class="sec-heading" style="margin-top:24px">2. Executive Summary</div>
-<div style="background:${DS.cream};border-left:4px solid ${DS.teal};padding:16px 20px;border-radius:0 8px 8px 0;font-size:12px;line-height:1.9;margin-bottom:12px">${esc(result.summary || '—')}</div>
+<div style="background:${THEME.cream};border-left:4px solid ${THEME.teal};padding:16px 20px;border-radius:0 8px 8px 0;font-size:12px;line-height:1.9;margin-bottom:12px">${esc(result.summary || '—')}</div>
 <ul style="padding:0;margin:0 0 4px">${keyFlagRows}</ul>
 ${conditionsBlock}
 
 <!-- ══════════════════════════════════════════════════════════ CHECK MATRIX -->
 <div class="sec-heading page-break" style="margin-top:24px">3. Executive Summary Check Matrix</div>
-<div style="border:1px solid ${DS.border};border-radius:8px;overflow:hidden">
+<div style="border:1px solid ${THEME.border};border-radius:8px;overflow:hidden">
   <table>
     <thead><tr>
       <th style="width:48px">Ref</th>
@@ -264,8 +264,8 @@ ${conditionsBlock}
 <!-- ══════════════════════════════════════════════════════════ PART A -->
 <div style="margin-top:28px" class="page-break">
   <div class="part-heading">Part A — Website Checks (A.1–A.8)</div>
-  <div style="border:1px solid ${DS.teal};border-top:none;border-radius:0 0 8px 8px;padding:18px 18px 8px;margin-bottom:8px">
-    <p style="font-size:11px;color:${DS.slate};line-height:1.7;margin-bottom:14px">Domain A comprises eight checks assessing website identity, business model legitimacy, MCC alignment, mandatory consumer protection disclosures, prohibited/counterfeit content, multi-model risk, and regulatory licensing requirements under Indian law (PECA 2019, COTPA 2003, Consumer Protection (E-Commerce) Rules 2020, RBI Payment Aggregator Guidelines).</p>
+  <div style="border:1px solid ${THEME.teal};border-top:none;border-radius:0 0 8px 8px;padding:18px 18px 8px;margin-bottom:8px">
+    <p style="font-size:11px;color:${THEME.slate};line-height:1.7;margin-bottom:14px">Domain A comprises eight checks assessing website identity, business model legitimacy, MCC alignment, mandatory consumer protection disclosures, prohibited/counterfeit content, multi-model risk, and regulatory licensing requirements under Indian law (PECA 2019, COTPA 2003, Consumer Protection (E-Commerce) Rules 2020, RBI Payment Aggregator Guidelines).</p>
     ${detailedSection(CHECKS_A, checkData, 'A')}
   </div>
 </div>
@@ -273,8 +273,8 @@ ${conditionsBlock}
 <!-- ══════════════════════════════════════════════════════════ PART B -->
 <div style="margin-top:20px" class="page-break">
   <div class="part-heading">Part B — Public Domain Checks (B.1–B.5)</div>
-  <div style="border:1px solid ${DS.teal};border-top:none;border-radius:0 0 8px 8px;padding:18px 18px 8px;margin-bottom:8px">
-    <p style="font-size:11px;color:${DS.slate};line-height:1.7;margin-bottom:14px">Domain B covers five external intelligence checks: public reputation signals from third-party review platforms, Alexa/SimilarWeb web traffic data, e-commerce compliance against Consumer Protection (E-Commerce) Rules 2020, negative news and regulatory enforcement actions, and IP/WHOIS registrant consistency.</p>
+  <div style="border:1px solid ${THEME.teal};border-top:none;border-radius:0 0 8px 8px;padding:18px 18px 8px;margin-bottom:8px">
+    <p style="font-size:11px;color:${THEME.slate};line-height:1.7;margin-bottom:14px">Domain B covers five external intelligence checks: public reputation signals from third-party review platforms, Alexa/SimilarWeb web traffic data, e-commerce compliance against Consumer Protection (E-Commerce) Rules 2020, negative news and regulatory enforcement actions, and IP/WHOIS registrant consistency.</p>
     ${detailedSection(CHECKS_B, checkData, 'B')}
   </div>
 </div>
@@ -282,15 +282,15 @@ ${conditionsBlock}
 <!-- ══════════════════════════════════════════════════════════ PART C -->
 <div style="margin-top:20px" class="page-break">
   <div class="part-heading">Part C — Additional Due Diligence Indicators (C.1–C.3)</div>
-  <div style="border:1px solid ${DS.teal};border-top:none;border-radius:0 0 8px 8px;padding:18px 18px 8px;margin-bottom:8px">
-    <p style="font-size:11px;color:${DS.slate};line-height:1.7;margin-bottom:14px">Domain C provides three supplementary indicators: domain registration age (flag if under 6 months), stock image usage suggesting a non-operational storefront, and verification of a valid Indian postal address co-located with GST/CIN registration.</p>
+  <div style="border:1px solid ${THEME.teal};border-top:none;border-radius:0 0 8px 8px;padding:18px 18px 8px;margin-bottom:8px">
+    <p style="font-size:11px;color:${THEME.slate};line-height:1.7;margin-bottom:14px">Domain C provides three supplementary indicators: domain registration age (flag if under 6 months), stock image usage suggesting a non-operational storefront, and verification of a valid Indian postal address co-located with GST/CIN registration.</p>
     ${detailedSection(CHECKS_C, checkData, 'C')}
   </div>
 </div>
 
 <!-- ══════════════════════════════════════════════════════════ FOOTER -->
-<div style="border-top:2px solid ${DS.teal};margin-top:28px;padding-top:14px;font-size:9px;color:#8FA8AF;line-height:2">
-  <strong style="color:${DS.teal}">DS Authenticate</strong> · Merchant Intelligence Platform · BFSI India<br>
+<div style="border-top:2px solid ${THEME.teal};margin-top:28px;padding-top:14px;font-size:9px;color:#8FA8AF;line-height:2">
+  <strong style="color:${THEME.teal}">MDD</strong> · Merchant Intelligence Platform · BFSI India<br>
   Report Reference: ${refNum} · Generated: ${generated}<br>
   <em>This report is generated by AI-assisted public domain analysis for compliance due diligence purposes only. It does not constitute legal, financial, or investment advice. Independent KYC/AML verification, legal review, and human oversight are required before any onboarding decision. Classification: CONFIDENTIAL — For Authorised Personnel Only.</em>
 </div>

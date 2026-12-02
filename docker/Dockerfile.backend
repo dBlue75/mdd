@@ -1,4 +1,4 @@
-# DS Authenticate Backend — Dockerfile
+# MDD Backend — Dockerfile
 # Multi-stage build for optimised production image
 
 # Stage 1: Builder
