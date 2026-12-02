@@ -76,6 +76,19 @@ const CHECKS_C = [
 
 const ALL_CHECKS = [...CHECKS_A, ...CHECKS_B, ...CHECKS_C];
 
+// A check counts as "not assessed" from what the stored result says, not from a
+// fixed list, so reports stay accurate once a data source is added for a check.
+function isNotAssessed(c) {
+  return !!c && c.status === 'INFO' && /^not assessed/i.test(String(c.finding || ''));
+}
+
+// "Not assessed in this report: B.1 Public Reviews & Reputation, ..." or ''.
+function notAssessedSentence(checks, checkData) {
+  const missing = checks.filter(ch => isNotAssessed(checkData[ch.id]));
+  if (!missing.length) return '';
+  return ` <strong>Not assessed in this report:</strong> ${missing.map(ch => `${ch.num} ${ch.label}`).join(', ')}. No external data source is integrated for ${missing.length === 1 ? 'this check' : 'these checks'} yet, so ${missing.length === 1 ? 'it' : 'they'} must be verified manually before onboarding.`;
+}
+
 function statusBadge(status) {
   const s = STATUS_MAP[status] || STATUS_MAP.INFO;
   return `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:3px;background:${s.bg};color:${s.color};border:1px solid ${s.border};font-weight:700;font-size:9px;font-family:'Trebuchet MS',sans-serif;white-space:nowrap">${s.icon} ${s.label}</span>`;
@@ -127,6 +140,15 @@ function buildHtml(result, opts = {}) {
   const passes   = ALL_CHECKS.filter(ch => checkData[ch.id]?.status === 'PASS').length;
   const cautions = ALL_CHECKS.filter(ch => checkData[ch.id]?.status === 'CAUTION').length;
   const fails    = ALL_CHECKS.filter(ch => ['FAIL','CRITICAL'].includes(checkData[ch.id]?.status)).length;
+  const notAssessed = ALL_CHECKS.filter(ch => isNotAssessed(checkData[ch.id]));
+  const assessedCount = ALL_CHECKS.length - notAssessed.length;
+
+  const coverageBlock = notAssessed.length
+    ? `<div style="margin:-12px 0 24px;background:${THEME.amberBg};border:1.5px solid #F7CC7A;border-radius:6px;padding:12px 16px;font-size:11px;color:${THEME.charcoal};line-height:1.7">
+  <strong style="color:${THEME.amber};text-transform:uppercase;letter-spacing:.12em;font-size:9px;font-family:'Trebuchet MS',sans-serif">Data coverage</strong><br>
+  ${assessedCount} of ${ALL_CHECKS.length} checks were assessed from the merchant's website. ${notAssessed.length} ${notAssessed.length === 1 ? 'was' : 'were'} not assessed because no external data source is integrated yet: ${notAssessed.map(ch => ch.num).join(', ')}. Verify ${notAssessed.length === 1 ? 'it' : 'these'} manually before onboarding.
+</div>`
+    : '';
 
   // Merchant identity table rows
   const identityRows = [
@@ -230,10 +252,12 @@ thead th{color:#fff;padding:9px 10px;text-align:left;font-size:8px;text-transfor
     <div style="font-size:12px;font-weight:700;font-family:'Trebuchet MS',sans-serif">
       <span style="color:${THEME.green}">${passes} PASS</span> &nbsp;
       <span style="color:${THEME.amber}">${cautions} CAUTION</span> &nbsp;
-      <span style="color:${THEME.red}">${fails} FAIL</span>
+      <span style="color:${THEME.red}">${fails} FAIL</span>${notAssessed.length ? ` &nbsp;
+      <span style="color:${THEME.slate}">${notAssessed.length} NOT ASSESSED</span>` : ''}
     </div>
   </div>
 </div>
+${coverageBlock}
 
 <!-- ══════════════════════════════════════════════════════════ MERCHANT IDENTITY -->
 <div class="sec-heading">1. Merchant Identity</div>
@@ -274,7 +298,7 @@ ${conditionsBlock}
 <div style="margin-top:20px" class="page-break">
   <div class="part-heading">Part B — Public Domain Checks (B.1–B.5)</div>
   <div style="border:1px solid ${THEME.teal};border-top:none;border-radius:0 0 8px 8px;padding:18px 18px 8px;margin-bottom:8px">
-    <p style="font-size:11px;color:${THEME.slate};line-height:1.7;margin-bottom:14px">Domain B covers five external intelligence checks: public reputation signals from third-party review platforms, Alexa/SimilarWeb web traffic data, e-commerce compliance against Consumer Protection (E-Commerce) Rules 2020, negative news and regulatory enforcement actions, and IP/WHOIS registrant consistency.</p>
+    <p style="font-size:11px;color:${THEME.slate};line-height:1.7;margin-bottom:14px">Domain B covers five checks on the merchant's public footprint: public reputation, web traffic, e-commerce compliance against the Consumer Protection (E-Commerce) Rules 2020, negative news and legal exposure, and whether the domain and hosting are consistent with the claimed business identity.${notAssessedSentence(CHECKS_B, checkData)}</p>
     ${detailedSection(CHECKS_B, checkData, 'B')}
   </div>
 </div>
@@ -283,7 +307,7 @@ ${conditionsBlock}
 <div style="margin-top:20px" class="page-break">
   <div class="part-heading">Part C — Additional Due Diligence Indicators (C.1–C.3)</div>
   <div style="border:1px solid ${THEME.teal};border-top:none;border-radius:0 0 8px 8px;padding:18px 18px 8px;margin-bottom:8px">
-    <p style="font-size:11px;color:${THEME.slate};line-height:1.7;margin-bottom:14px">Domain C provides three supplementary indicators: domain registration age (flag if under 6 months), stock image usage suggesting a non-operational storefront, and verification of a valid Indian postal address co-located with GST/CIN registration.</p>
+    <p style="font-size:11px;color:${THEME.slate};line-height:1.7;margin-bottom:14px">Domain C provides three supplementary indicators: domain age, use of stock imagery that may suggest a non-operational storefront, and whether a valid Indian postal address with GST/CIN details is disclosed.${notAssessedSentence(CHECKS_C, checkData)}</p>
     ${detailedSection(CHECKS_C, checkData, 'C')}
   </div>
 </div>
@@ -292,7 +316,7 @@ ${conditionsBlock}
 <div style="border-top:2px solid ${THEME.teal};margin-top:28px;padding-top:14px;font-size:9px;color:#8FA8AF;line-height:2">
   <strong style="color:${THEME.teal}">MDD</strong> · Merchant Intelligence Platform · BFSI India<br>
   Report Reference: ${refNum} · Generated: ${generated}<br>
-  <em>This report is generated by AI-assisted public domain analysis for compliance due diligence purposes only. It does not constitute legal, financial, or investment advice. Independent KYC/AML verification, legal review, and human oversight are required before any onboarding decision. Classification: CONFIDENTIAL — For Authorised Personnel Only.</em>
+  <em>This report is generated by AI-assisted analysis of the merchant's own website for compliance due diligence purposes only. It does not constitute legal, financial, or investment advice. Independent KYC/AML verification, legal review, and human oversight are required before any onboarding decision. Classification: CONFIDENTIAL — For Authorised Personnel Only.</em>
 </div>
 
 </body></html>`;
