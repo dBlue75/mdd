@@ -6,6 +6,8 @@ export default defineConfig({
   server: {
     port: 3000,
     host: '0.0.0.0',
+    // File events do not cross from Windows into the Docker bind mount, so poll.
+    watch: { usePolling: true, interval: 300 },
     proxy: {
       '/api': {
         // Inside Docker, use the service name. Outside Docker (native dev), use localhost:5001
