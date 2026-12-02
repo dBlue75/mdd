@@ -14,15 +14,11 @@ process.env.ANTHROPIC_API_KEY = 'sk-test-00000000000000000000000000000000';
 process.env.JWT_SECRET      = 'test-secret-at-least-32-characters-long!!';
 
 // ── Mock the Anthropic SDK ────────────────────────────────────────────────────
-jest.mock('@anthropic-ai/sdk', () => {
-  return jest.fn().mockImplementation(() => ({
-    messages: {
-      create: jest.fn(),
-    },
-  }));
-});
+const mockCreate = jest.fn();
+jest.mock('@anthropic-ai/sdk', () => jest.fn().mockImplementation(() => ({
+  messages: { create: (...args) => mockCreate(...args) },
+})));
 
-const Anthropic    = require('@anthropic-ai/sdk');
 const { analyzeMerchant, SYSTEM_PROMPT } = require('../src/services/llmService');
 
 // Helper: build a fake Anthropic response wrapping the given text
@@ -112,45 +108,16 @@ describe('SYSTEM_PROMPT — structure', () => {
   });
 });
 
+async function run(responseText, stopReason = 'end_turn') {
+  mockCreate.mockResolvedValue(fakeResponse(responseText, stopReason));
+  return analyzeMerchant('https://acme.example.com', 'some scraped content');
+}
+
+beforeEach(() => mockCreate.mockReset());
+
 describe('analyzeMerchant — happy path', () => {
-  let mockCreate;
-
-  beforeEach(() => {
-    mockCreate = Anthropic.mock.results[0]?.value.messages.create;
-    if (!mockCreate) {
-      // First instantiation hasn't happened yet; trigger it
-      const instance = new Anthropic();
-      mockCreate = instance.messages.create;
-    }
-    jest.clearAllMocks();
-    // Re-wire after clear
-    mockCreate = Anthropic.mock.results[Anthropic.mock.results.length - 1]?.value.messages.create
-      || new Anthropic().messages.create;
-  });
-
   test('parses clean JSON response', async () => {
-    const MockAnthropicInstance = new (require('@anthropic-ai/sdk'))();
-    MockAnthropicInstance.messages.create.mockResolvedValueOnce(
-      fakeResponse(JSON.stringify(VALID_RESULT))
-    );
-
-    // Re-require to get fresh module state with our mock
-    jest.resetModules();
-    process.env.DATABASE_URL    = 'postgresql://test:test@localhost:5432/test';
-    process.env.ANTHROPIC_API_KEY = 'sk-test-00000000000000000000000000000000';
-    process.env.JWT_SECRET      = 'test-secret-at-least-32-characters-long!!';
-
-    jest.mock('@anthropic-ai/sdk', () => {
-      return jest.fn().mockImplementation(() => ({
-        messages: {
-          create: jest.fn().mockResolvedValueOnce(fakeResponse(JSON.stringify(VALID_RESULT))),
-        },
-      }));
-    });
-
-    const { analyzeMerchant: analyze } = require('../src/services/llmService');
-    const result = await analyze('https://acme.example.com', 'title: Acme Store\ncontent: electronics');
-
+    const result = await run(JSON.stringify(VALID_RESULT));
     expect(result.merchantName).toBe('Acme Store');
     expect(result.suggested_disposition).toBe('APPROVE');
     expect(result.overallRisk).toBe('LOW');
@@ -159,111 +126,51 @@ describe('analyzeMerchant — happy path', () => {
 });
 
 describe('analyzeMerchant — JSON parsing edge cases', () => {
-  // For these tests we directly test the parsing logic by importing a fresh
-  // module instance with a mocked Anthropic client.
-
-  function makeModule(responseText, stopReason = 'end_turn') {
-    jest.resetModules();
-    process.env.DATABASE_URL    = 'postgresql://test:test@localhost:5432/test';
-    process.env.ANTHROPIC_API_KEY = 'sk-test-00000000000000000000000000000000';
-    process.env.JWT_SECRET      = 'test-secret-at-least-32-characters-long!!';
-
-    jest.mock('@anthropic-ai/sdk', () =>
-      jest.fn().mockImplementation(() => ({
-        messages: {
-          create: jest.fn().mockResolvedValueOnce(fakeResponse(responseText, stopReason)),
-        },
-      }))
-    );
-    return require('../src/services/llmService');
-  }
-
   test('strips markdown code fences before parsing', async () => {
-    const wrapped = '```json\n' + JSON.stringify(VALID_RESULT) + '\n```';
-    const { analyzeMerchant: analyze } = makeModule(wrapped);
-    const result = await analyze('https://acme.example.com', 'some scraped content');
+    const result = await run('```json\n' + JSON.stringify(VALID_RESULT) + '\n```');
     expect(result.merchantName).toBe('Acme Store');
     assertAll16Checks(result);
   });
 
   test('extracts JSON from preamble text', async () => {
-    const withPreamble = 'Here is the analysis:\n\n' + JSON.stringify(VALID_RESULT);
-    const { analyzeMerchant: analyze } = makeModule(withPreamble);
-    const result = await analyze('https://acme.example.com', 'scraped');
+    const result = await run('Here is the analysis:\n\n' + JSON.stringify(VALID_RESULT));
     expect(result.suggested_disposition).toBe('APPROVE');
   });
 
   test('uses jsonrepair to fix trailing commas', async () => {
-    // Introduce a deliberate JSON syntax error (trailing comma)
-    const raw = JSON.stringify(VALID_RESULT).replace(
-      '"conditions": []',
-      '"conditions": [],'  // trailing comma before closing brace
-    );
-    const { analyzeMerchant: analyze } = makeModule(raw);
-    const result = await analyze('https://acme.example.com', 'scraped');
+    const broken = JSON.stringify(VALID_RESULT).replace('"conditions":[]', '"conditions":[],');
+    expect(broken).not.toBe(JSON.stringify(VALID_RESULT)); // the corruption was really applied
+    expect(() => JSON.parse(broken)).toThrow();
+    const result = await run(broken);
     expect(result.merchantName).toBe('Acme Store');
   });
 
   test('throws when response is truncated (stop_reason=max_tokens)', async () => {
-    const { analyzeMerchant: analyze } = makeModule(
-      JSON.stringify(VALID_RESULT).slice(0, 100),  // partial
-      'max_tokens'
-    );
-    await expect(analyze('https://acme.example.com', 'scraped'))
+    await expect(run(JSON.stringify(VALID_RESULT).slice(0, 100), 'max_tokens'))
       .rejects.toThrow(/cut off/i);
   });
 
   test('throws after all retries on unparseable output', async () => {
-    jest.resetModules();
-    process.env.DATABASE_URL    = 'postgresql://test:test@localhost:5432/test';
-    process.env.ANTHROPIC_API_KEY = 'sk-test-00000000000000000000000000000000';
-    process.env.JWT_SECRET      = 'test-secret-at-least-32-characters-long!!';
-
-    jest.mock('@anthropic-ai/sdk', () =>
-      jest.fn().mockImplementation(() => ({
-        messages: {
-          create: jest.fn().mockResolvedValue(fakeResponse('not json at all %%%')),
-        },
-      }))
-    );
-
-    const { analyzeMerchant: analyze } = require('../src/services/llmService');
-    await expect(analyze('https://bad.example.com', 'scraped'))
-      .rejects.toThrow();
+    await expect(run('not json at all %%%')).rejects.toThrow();
+    expect(mockCreate.mock.calls.length).toBeGreaterThan(1);
   });
 });
 
 describe('analyzeMerchant — high-risk output', () => {
   test('parses CRITICAL risk with DECLINE disposition', async () => {
-    jest.resetModules();
-    process.env.DATABASE_URL    = 'postgresql://test:test@localhost:5432/test';
-    process.env.ANTHROPIC_API_KEY = 'sk-test-00000000000000000000000000000000';
-    process.env.JWT_SECRET      = 'test-secret-at-least-32-characters-long!!';
-
     const highRiskResult = {
       ...VALID_RESULT,
       overallRisk: 'CRITICAL',
       suggested_disposition: 'DECLINE',
       checks: {
         ...VALID_RESULT.checks,
-        banned:   { status: 'CRITICAL', finding: 'Site sells tobacco products, violating COTPA 2003.' },
-        negative: { status: 'FAIL',     finding: 'ED investigation reported in national media.' },
-        domain_age: { status: 'FAIL',   finding: 'Domain registered 3 weeks ago; high-risk signal.' },
+        banned: { status: 'CRITICAL', finding: 'Site sells tobacco products, violating COTPA 2003.' },
+        negative: { status: 'FAIL', finding: 'ED investigation reported in national media.' },
+        domain_age: { status: 'FAIL', finding: 'Domain registered 3 weeks ago; high-risk signal.' },
       },
       keyFlags: ['COTPA violation', 'ED investigation', 'New domain'],
     };
-
-    jest.mock('@anthropic-ai/sdk', () =>
-      jest.fn().mockImplementation(() => ({
-        messages: {
-          create: jest.fn().mockResolvedValueOnce(fakeResponse(JSON.stringify(highRiskResult))),
-        },
-      }))
-    );
-
-    const { analyzeMerchant: analyze } = require('../src/services/llmService');
-    const result = await analyze('https://risky.example.com', 'tobacco sales content');
-
+    const result = await run(JSON.stringify(highRiskResult));
     expect(result.overallRisk).toBe('CRITICAL');
     expect(result.suggested_disposition).toBe('DECLINE');
     expect(result.checks.banned.status).toBe('CRITICAL');
@@ -273,11 +180,6 @@ describe('analyzeMerchant — high-risk output', () => {
 
 describe('analyzeMerchant — APPROVE WITH CONDITIONS', () => {
   test('returns conditions array when disposition is APPROVE WITH CONDITIONS', async () => {
-    jest.resetModules();
-    process.env.DATABASE_URL    = 'postgresql://test:test@localhost:5432/test';
-    process.env.ANTHROPIC_API_KEY = 'sk-test-00000000000000000000000000000000';
-    process.env.JWT_SECRET      = 'test-secret-at-least-32-characters-long!!';
-
     const conditionalResult = {
       ...VALID_RESULT,
       overallRisk: 'MEDIUM',
@@ -287,21 +189,9 @@ describe('analyzeMerchant — APPROVE WITH CONDITIONS', () => {
         'Update grievance officer details on the website',
       ],
     };
-
-    jest.mock('@anthropic-ai/sdk', () =>
-      jest.fn().mockImplementation(() => ({
-        messages: {
-          create: jest.fn().mockResolvedValueOnce(fakeResponse(JSON.stringify(conditionalResult))),
-        },
-      }))
-    );
-
-    const { analyzeMerchant: analyze } = require('../src/services/llmService');
-    const result = await analyze('https://food.example.com', 'food delivery content');
-
+    const result = await run(JSON.stringify(conditionalResult));
     expect(result.suggested_disposition).toBe('APPROVE WITH CONDITIONS');
-    expect(Array.isArray(result.conditions)).toBe(true);
-    expect(result.conditions.length).toBeGreaterThan(0);
+    expect(result.conditions.length).toBe(2);
     assertAll16Checks(result);
   });
 });

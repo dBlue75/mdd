@@ -336,22 +336,34 @@ describe('Login endpoint — credentials validation', () => {
       .rejects.toThrow('Invalid email or password');
   });
 
-  test('returns user object only (no token in body)', async () => {
-    // Token is in httpOnly cookie, not in response body
+  test('login route returns the user only; the token is set as an httpOnly cookie', async () => {
+    const express = require('express');
+    const cookieParser = require('cookie-parser');
+    const request = require('supertest');
+
     mockAuthService.login.mockResolvedValue({
       token: TEST_TOKEN,
-      user: {
-        id: TEST_USER.id,
-        email: TEST_USER.email,
-        name: TEST_USER.name,
-        role: TEST_USER.role,
-      },
+      user: { id: TEST_USER.id, email: TEST_USER.email, name: TEST_USER.name, role: TEST_USER.role },
     });
 
-    const result = await mockAuthService.login('analyst@test.local', 'correct');
-    expect(result.user).toBeDefined();
-    expect(result.user.id).toBe(TEST_USER.id);
-    expect(result.token).not.toBeDefined(); // returned separately, set as cookie
+    const app = express();
+    app.use(express.json());
+    app.use(cookieParser());
+    app.use('/api/auth', require('../src/routes/auth'));
+
+    const res = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'analyst@test.local', password: 'correct' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.user.id).toBe(TEST_USER.id);
+    expect(res.body.token).toBeUndefined();
+    expect(JSON.stringify(res.body)).not.toContain(TEST_TOKEN);
+
+    const cookie = res.headers['set-cookie'].join(';');
+    expect(cookie).toContain('ds_jwt=');
+    expect(cookie).toMatch(/HttpOnly/i);
+    expect(cookie).toMatch(/SameSite=Strict/i);
   });
 });
 
