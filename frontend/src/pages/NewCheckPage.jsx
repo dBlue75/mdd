@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { checksAPI, casesAPI } from '../services/api';
 import { CHECKS, GROUP_META } from '../constants/checks';
-import { FRAMEWORK_GROUPS } from '../constants/frameworkChecks';
+import { FRAMEWORK_CHECKS } from '../constants/frameworkChecks';
 import { BRAND, BRAND_FONT, CHECK_STATUS, RISK } from '../constants/theme';
 import PageContainer from '../components/ui/PageContainer';
 import KeyFlagItem from '../components/KeyFlagItem';
@@ -19,12 +19,10 @@ const GROUPS = ['Website Checks', 'Public Domain Checks', 'Additional Checks'];
 // The field has a fixed "https://" prefix, so strip any scheme the user types or pastes.
 const domainOf = (v) => v.trim().replace(/^https?:\/\//i, '');
 
-// Whether a check is automated today, read from frameworkChecks.js (same order as CHECKS).
-function isAutomated(check) {
-  const gi = GROUPS.indexOf(check.group);
-  const idx = CHECKS.filter(c => c.group === check.group).indexOf(check);
-  return !!FRAMEWORK_GROUPS[gi]?.items[idx]?.automated;
-}
+// Whether a check is automated today, read from frameworkChecks.js. Matched by check id: the
+// two lists are ordered differently, so matching by position gets tags on the wrong checks.
+const AUTOMATED_BY_ID = Object.fromEntries(FRAMEWORK_CHECKS.map(c => [c.id, c.automated]));
+const isAutomated = (check) => !!AUTOMATED_BY_ID[check.id];
 
 const StateTag = ({ automated }) => (
   <span style={{
