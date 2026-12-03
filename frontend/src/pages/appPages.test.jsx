@@ -1,6 +1,8 @@
 import React from 'react';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { CHECKS } from '../constants/checks';
+import { FRAMEWORK_CHECKS } from '../constants/frameworkChecks';
 
 const mockList = vi.fn();
 vi.mock('../services/api', () => ({
@@ -32,6 +34,25 @@ describe('case history', () => {
     expect(screen.getByText('Merchant')).toBeTruthy();
     expect(screen.getByText('Risk')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'All' })).toBeTruthy();
+  });
+});
+
+describe('framework tags', () => {
+  test('every check has exactly one framework entry, matched by id', () => {
+    expect(FRAMEWORK_CHECKS.map(c => c.id).sort()).toEqual(CHECKS.map(c => c.id).sort());
+  });
+
+  test.each([
+    ['Public reviews', 'Not assessed yet'],
+    ['Domain age', 'Not assessed yet'],
+    ['E-commerce compliance', 'Automated'],
+    ['Indian address verification', 'Automated'],
+    ['URL redirection', 'Automated'],
+    ['Web traffic', 'Not assessed yet'],
+  ])('%s is tagged %s on New check', (label, tag) => {
+    render(<MemoryRouter><NewCheckPage /></MemoryRouter>);
+    const row = screen.getAllByRole('button').find(b => b.textContent.includes(label));
+    expect(row.querySelector('[role="img"]').getAttribute('aria-label')).toBe(tag);
   });
 });
 
