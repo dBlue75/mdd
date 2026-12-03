@@ -1,14 +1,13 @@
-// Shared THEME brand palette and compliance check constants.
+// Compliance check definitions and status helpers.
 // Single source of truth — import from here, do not copy-paste into pages.
 
-import { THEME } from './theme';
-export { THEME, textColor } from './theme';
+import { CHECK_STATUS, NEUTRAL } from './theme';
 
 export const CHECKS = [
   // ── Domain A: Website Checks ──────────────────────────────────────────────
   {
     id: 'redirect',
-    label: 'URL Redirection',
+    label: 'URL redirection',
     group: 'Website Checks',
     groupCode: 'A.1',
     shortDesc: 'Detects unexpected domain hops or cloaking behaviour.',
@@ -16,7 +15,7 @@ export const CHECKS = [
   },
   {
     id: 'banned',
-    label: 'Prohibited Content',
+    label: 'Prohibited content',
     group: 'Website Checks',
     groupCode: 'A.2',
     shortDesc: 'Scans for PECA / COTPA / RBI-prohibited products.',
@@ -24,7 +23,7 @@ export const CHECKS = [
   },
   {
     id: 'bizmodel',
-    label: 'Business Model',
+    label: 'Business model',
     group: 'Website Checks',
     groupCode: 'A.3',
     shortDesc: 'Assesses whether the model is clearly defined & legitimate.',
@@ -32,7 +31,7 @@ export const CHECKS = [
   },
   {
     id: 'mcc',
-    label: 'MCC Alignment',
+    label: 'MCC alignment',
     group: 'Website Checks',
     groupCode: 'A.4',
     shortDesc: 'Maps business activity to the correct Visa/Mastercard MCC.',
@@ -40,7 +39,7 @@ export const CHECKS = [
   },
   {
     id: 'mandatory',
-    label: 'Mandatory Disclosures',
+    label: 'Mandatory disclosures',
     group: 'Website Checks',
     groupCode: 'A.5',
     shortDesc: 'Checks for T&C, Privacy Policy, Refund Policy & contact info.',
@@ -48,7 +47,7 @@ export const CHECKS = [
   },
   {
     id: 'fake',
-    label: 'Counterfeit Risk',
+    label: 'Counterfeit risk',
     group: 'Website Checks',
     groupCode: 'A.6',
     shortDesc: 'Flags replica, counterfeit or trademark-infringing listings.',
@@ -56,7 +55,7 @@ export const CHECKS = [
   },
   {
     id: 'multimodel',
-    label: 'Multi-Model Risk',
+    label: 'Multi-model risk',
     group: 'Website Checks',
     groupCode: 'A.7',
     shortDesc: 'Detects unrelated business verticals on a single merchant.',
@@ -64,7 +63,7 @@ export const CHECKS = [
   },
   {
     id: 'licence',
-    label: 'Regulatory Licence',
+    label: 'Regulatory licence',
     group: 'Website Checks',
     groupCode: 'A.8',
     shortDesc: 'Validates mandatory licences — FSSAI, NBFC, AYUSH, RERA etc.',
@@ -74,7 +73,7 @@ export const CHECKS = [
   // ── Domain B: Public Domain Checks ───────────────────────────────────────
   {
     id: 'reviews',
-    label: 'Public Reviews',
+    label: 'Public reviews',
     group: 'Public Domain Checks',
     groupCode: 'B.1',
     shortDesc: 'Not assessed yet — needs a review data source (Google, Trustpilot, MouthShut).',
@@ -82,7 +81,7 @@ export const CHECKS = [
   },
   {
     id: 'traffic',
-    label: 'Web Traffic',
+    label: 'Web traffic',
     group: 'Public Domain Checks',
     groupCode: 'B.2',
     shortDesc: 'Not assessed yet — needs a web traffic data source.',
@@ -90,7 +89,7 @@ export const CHECKS = [
   },
   {
     id: 'compliance',
-    label: 'E-Commerce Compliance',
+    label: 'E-commerce compliance',
     group: 'Public Domain Checks',
     groupCode: 'B.3',
     shortDesc: 'Checks Consumer Protection (E-Commerce) Rules 2020 adherence.',
@@ -98,7 +97,7 @@ export const CHECKS = [
   },
   {
     id: 'negative',
-    label: 'Negative Signals',
+    label: 'Negative signals',
     group: 'Public Domain Checks',
     groupCode: 'B.4',
     shortDesc: 'Not assessed yet — needs a news and legal records source.',
@@ -106,7 +105,7 @@ export const CHECKS = [
   },
   {
     id: 'ip',
-    label: 'IP / Domain Verification',
+    label: 'IP and domain verification',
     group: 'Public Domain Checks',
     groupCode: 'B.5',
     shortDesc: 'Not assessed yet — needs WHOIS and IP/ASN lookups.',
@@ -116,7 +115,7 @@ export const CHECKS = [
   // ── Domain C: Additional Checks ───────────────────────────────────────────
   {
     id: 'domain_age',
-    label: 'Domain Age',
+    label: 'Domain age',
     group: 'Additional Checks',
     groupCode: 'C.1',
     shortDesc: 'Not assessed yet — needs WHOIS registration data.',
@@ -124,7 +123,7 @@ export const CHECKS = [
   },
   {
     id: 'stock_images',
-    label: 'Stock Image Risk',
+    label: 'Stock image risk',
     group: 'Additional Checks',
     groupCode: 'C.2',
     shortDesc: 'Not assessed yet — needs image analysis.',
@@ -132,7 +131,7 @@ export const CHECKS = [
   },
   {
     id: 'indian_address',
-    label: 'Indian Address Verification',
+    label: 'Indian address verification',
     group: 'Additional Checks',
     groupCode: 'C.3',
     shortDesc: 'Verifies GST/CIN-linked Indian postal address presence.',
@@ -140,48 +139,25 @@ export const CHECKS = [
   },
 ];
 
-export const STATUS_MAP = {
-  PASS:     { label: 'PASS',          icon: '✓', color: THEME.greenText,   bg: THEME.greenBg, border: '#A3D9B8' },
-  CAUTION:  { label: 'CAUTION',       icon: '!', color: THEME.amberText,   bg: THEME.amberBg, border: '#F7CC7A' },
-  FAIL:     { label: 'FAIL',          icon: '✕', color: THEME.redText,     bg: THEME.redBg,   border: '#EBA9A7' },
-  CRITICAL: { label: 'CRITICAL FAIL', icon: '✕', color: '#B02020',  bg: '#FBEAEA',  border: '#E08080' },
-  INFO:     { label: 'INFO',          icon: 'i', color: THEME.tealText,    bg: '#E8F4F6',  border: '#9EC8CE' },
-  // Grey on purpose: "not assessed" must never read as a neutral-positive result.
-  // Text #5F6B70 on #EEF1F2 is 4.84:1.
-  NOT_ASSESSED: { label: 'NOT ASSESSED', icon: '–', color: '#5F6B70', bg: '#EEF1F2', border: '#C9D0D3' },
-};
-
 // Same rule the backend report uses: INFO whose finding starts with "Not assessed".
 export function isNotAssessed(check) {
   return !!check && check.status === 'INFO' && /^not assessed/i.test(String(check.finding || ''));
 }
 
-// The STATUS_MAP entry to display for a check result.
+// The CHECK_STATUS-shaped entry to display for a check result. An unknown status is shown
+// as its raw value in neutral grey, never as an empty badge.
 export function statusFor(check) {
-  if (isNotAssessed(check)) return STATUS_MAP.NOT_ASSESSED;
-  return STATUS_MAP[check?.status] || STATUS_MAP.INFO;
+  if (isNotAssessed(check)) return CHECK_STATUS.NOT_ASSESSED;
+  return statusEntry(check?.status);
 }
 
-export const RISK_COLOR = {
-  LOW:           THEME.green,
-  'MEDIUM-LOW':  THEME.green,
-  MEDIUM:        THEME.amber,
-  HIGH:          THEME.red,
-  CRITICAL:      '#B02020',
-};
-
-export const REC_COLOR = {
-  APPROVE:                   THEME.green,
-  'APPROVE WITH CONDITIONS': THEME.amber,
-  DECLINE:                   THEME.red,
-};
+export function statusEntry(status) {
+  if (CHECK_STATUS[status]) return CHECK_STATUS[status];
+  return { ...CHECK_STATUS.NOT_ASSESSED, label: status ? String(status) : CHECK_STATUS.NOT_ASSESSED.label, border: NEUTRAL.border };
+}
 
 export const GROUP_META = {
-  'Website Checks':      { color: THEME.teal,  label: 'Domain A — Website',       count: 8 },
-  'Public Domain Checks':{ color: THEME.mint,  label: 'Domain B — Public Signals', count: 5 },
-  'Additional Checks':   { color: THEME.slate, label: 'Domain C — Additional',     count: 3 },
+  'Website Checks':       { label: 'Website',        count: 8 },
+  'Public Domain Checks': { label: 'Public signals', count: 5 },
+  'Additional Checks':    { label: 'Additional',     count: 3 },
 };
-
-export function scoreColor(s) {
-  return s <= 300 ? THEME.red : s <= 600 ? THEME.amber : THEME.green;
-}

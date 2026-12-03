@@ -1,19 +1,17 @@
 import React from 'react';
 import Card from './Card';
-import { THEME, TYPE, SPACE, textColor } from '../../constants/theme';
+import { BRAND, BRAND_FONT, SPACE } from '../../constants/theme';
 
-// One number with a label. `accent` colours the top edge and the value; the
-// value uses the text-safe variant of the accent so it stays readable.
-export default function StatCard({ label, value, sub, accent = THEME.teal }) {
-  // A count of zero is shown neutral: a red "0" reads as a problem when it is good news.
-  const color = Number(value) === 0 ? THEME.slate : accent;
+// One number with a label: a coloured dot and the label, the value large, an optional sub line.
+export default function StatCard({ label, value, sub, dot = BRAND.blue }) {
   return (
-    <Card accent={color} padding={`${SPACE.lg}px ${SPACE.xl}px`}>
-      <div style={{ fontSize: TYPE.micro, color: THEME.slateText, letterSpacing: '.14em', textTransform: 'uppercase', fontWeight: 700, marginBottom: SPACE.sm }}>
+    <Card padding={`${SPACE.lg}px ${SPACE.xl}px`}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: BRAND.muted, fontWeight: 500, marginBottom: SPACE.sm }}>
+        <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: dot, flexShrink: 0 }} />
         {label}
       </div>
-      <div style={{ fontSize: TYPE.display, fontWeight: 700, color: textColor(color), lineHeight: 1 }}>{value ?? '—'}</div>
-      {sub && <div style={{ fontSize: TYPE.small, color: THEME.slateText, marginTop: SPACE.sm }}>{sub}</div>}
+      <div style={{ fontFamily: BRAND_FONT.heading, fontSize: 36, fontWeight: 600, color: BRAND.ink, lineHeight: 1 }}>{value ?? '—'}</div>
+      {sub && <div style={{ fontSize: 12, color: BRAND.muted, marginTop: SPACE.sm }}>{sub}</div>}
     </Card>
   );
 }

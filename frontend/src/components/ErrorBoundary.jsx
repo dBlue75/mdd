@@ -20,26 +20,25 @@ export default class ErrorBoundary extends React.Component {
     return (
       <div style={{
         display: 'flex', flexDirection: 'column', alignItems: 'center',
-        justifyContent: 'center', minHeight: '100vh', background: '#F5F5F5',
+        justifyContent: 'center', minHeight: '100vh', background: '#F5F7FB',
         padding: 32,
       }}>
         <div style={{
-          background: '#FFFFFF', borderRadius: 12, padding: '40px 48px',
+          background: '#FFFFFF', borderRadius: 14, padding: '40px 48px',
           maxWidth: 480, width: '100%', textAlign: 'center',
-          boxShadow: '0 4px 24px rgba(2,128,144,.10)',
-          border: '1px solid #D5E4E7',
+          boxShadow: '0 4px 24px rgba(10,31,68,.08)',
+          border: '1px solid #D6E0F0',
         }}>
-          <div style={{ fontSize: 40, marginBottom: 16 }}>⚠</div>
-          <h2 style={{ color: '#028090', fontSize: 20, fontWeight: 700, marginBottom: 8 }}>
+                    <h2 style={{ color: '#0A1F44', fontSize: 20, fontWeight: 600, marginBottom: 8 }}>
             Something went wrong
           </h2>
-          <p style={{ color: '#5C7A83', fontSize: 14, marginBottom: 24 }}>
+          <p style={{ color: '#4A5A78', fontSize: 14, marginBottom: 24 }}>
             An unexpected error occurred. Please try refreshing the page.
           </p>
           <button
             onClick={() => window.location.href = '/'}
             style={{
-              background: '#028090', color: '#FFFFFF', border: 'none',
+              background: '#004AAD', color: '#FFFFFF', border: 'none',
               borderRadius: 8, padding: '10px 24px', fontSize: 14,
               fontWeight: 600, cursor: 'pointer',
               marginRight: 12,
@@ -50,7 +49,7 @@ export default class ErrorBoundary extends React.Component {
           <button
             onClick={() => window.location.reload()}
             style={{
-              background: 'none', color: '#028090', border: '1.5px solid #028090',
+              background: 'none', color: '#0A1F44', border: '1px solid #D6E0F0',
               borderRadius: 8, padding: '10px 24px', fontSize: 14,
               fontWeight: 600, cursor: 'pointer',
             }}

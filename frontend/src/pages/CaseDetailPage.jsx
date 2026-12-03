@@ -1,18 +1,22 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { casesAPI } from '../services/api';
-import { THEME, CHECKS, textColor } from '../constants/checks';
+import { BRAND, BRAND_FONT, CHECK_STATUS } from '../constants/theme';
 import PageContainer from '../components/ui/PageContainer';
 import KeyFlagItem from '../components/KeyFlagItem';
 import ResultKpis from '../components/ResultKpis';
-import StatusBadge from '../components/ui/StatusBadge';
+import CheckGroupTable from '../components/CheckGroupTable';
 import Card from '../components/ui/Card';
+import Button from '../components/ui/Button';
+import Notice from '../components/ui/Notice';
+import CaseStatus from '../components/ui/CaseStatus';
+import DecisionLabel from '../components/ui/DecisionLabel';
 import SectionHeading from '../components/ui/SectionHeading';
+import { fieldStyle } from '../components/ui/fieldStyle';
 import { useAuth } from '../context/AuthContext';
 
 export default function CaseDetailPage() {
   const { id }       = useParams();
-  const navigate     = useNavigate();
   const { isManager } = useAuth();
   const [caseData,      setCaseData]      = useState(null);
   const [loading,       setLoading]       = useState(true);
@@ -93,256 +97,182 @@ export default function CaseDetailPage() {
     window.open(casesAPI.pdfUrl(id), '_blank');
   }
 
-  const DECISION_MAP = {
-    APPROVED:                { label: 'Approved',                color: THEME.greenText,  bg: THEME.greenBg,  border: '#A8D5A2' },
-    DECLINED:                { label: 'Declined',                color: THEME.redText,    bg: THEME.redBg,    border: '#EBA9A7' },
-    ESCALATE:                { label: 'Escalated',               color: THEME.amberText,  bg: THEME.amberBg,  border: '#F7CC7A' },
-    APPROVE_WITH_CONDITIONS: { label: 'Approve with Conditions', color: THEME.tealText,   bg: THEME.cream,    border: THEME.border },
-  };
-
   const DECISION_BTNS = [
-    { value: 'APPROVED',                label: 'Approve',                color: THEME.greenText },
-    { value: 'DECLINED',                label: 'Decline',                color: THEME.redText   },
-    { value: 'ESCALATE',                label: 'Escalate',               color: THEME.amberText },
-    { value: 'APPROVE_WITH_CONDITIONS', label: 'Approve with Conditions', color: THEME.tealText  },
+    { value: 'APPROVED',                label: 'Approve' },
+    { value: 'APPROVE_WITH_CONDITIONS', label: 'With conditions' },
+    { value: 'ESCALATE',                label: 'Escalate' },
+    { value: 'DECLINED',                label: 'Decline' },
   ];
+  const when = (d) => new Date(d).toLocaleString('en-IN');
 
   if (loading) return (
-    <div style={{display:'flex',alignItems:'center',justifyContent:'center',height:200,color:THEME.slateText,fontSize:14}}>Loading case…</div>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, color: BRAND.muted, fontSize: 14 }}>Loading case…</div>
   );
 
   if (error) return (
-    <div style={{padding:32}}>
-      <div style={{background:THEME.redBg,border:'1px solid #EBA9A7',borderRadius:8,padding:'14px 18px',color:THEME.redText,fontSize:14}}>{error}</div>
-    </div>
+    <PageContainer style={{ paddingTop: 40 }}><Notice tone="fail">{error}</Notice></PageContainer>
   );
 
   const result  = caseData.full_result_json;
   // Results store the verdict as suggested_disposition; older ones used recommendation.
   const disposition = result?.suggested_disposition || result?.recommendation;
   const isPending = caseData.status === 'pending' || caseData.status === 'processing';
-  const groups  = ['Website Checks','Public Domain Checks','Additional Checks'];
+  const groups  = ['Website Checks', 'Public Domain Checks', 'Additional Checks'];
+  const showForm = !caseData.analyst_decision && isManager && caseData.status === 'completed';
+  const subtle = { fontSize: 13, color: BRAND.muted };
 
-  return (
-    <PageContainer style={{paddingTop:32,paddingBottom:56}}>
-      <style>{`@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}} .check-row:hover{background:#EAF5F7!important}`}</style>
+  const sidePanels = (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {caseData.analyst_decision && (
+        <Card padding="18px 20px">
+          <SectionHeading>Analyst decision</SectionHeading>
+          <DecisionLabel value={caseData.analyst_decision} />
+          {caseData.analyst_notes && <p style={{ fontSize: 14, color: BRAND.body, marginTop: 10, lineHeight: 1.6 }}>{caseData.analyst_notes}</p>}
+        </Card>
+      )}
 
-      {/* Back + header */}
-      <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:24}}>
-        <button onClick={() => navigate('/cases')}
-          style={{display:'flex',alignItems:'center',gap:6,padding:'8px 14px',background:THEME.white,border:`1.5px solid ${THEME.border}`,borderRadius:6,color:THEME.slateText,cursor:'pointer',fontSize:12,fontWeight:700}}>
-          ← Back
-        </button>
-        <div>
-          <div style={{fontSize:11,color:THEME.slateText,letterSpacing:'.14em',textTransform:'uppercase',marginBottom:2}}>Case Detail</div>
-          <h1 style={{fontSize:20,fontWeight:700,color:THEME.tealText,lineHeight:1}}>
-            {caseData.merchant_name || caseData.domain}
-          </h1>
-          {caseData.merchant_name && <div style={{fontSize:12,color:THEME.slateText}}>{caseData.domain}</div>}
-        </div>
-        {result && (
-          <div style={{marginLeft:'auto',display:'flex',gap:10}}>
-            <button onClick={openPDF}
-              style={{display:'flex',alignItems:'center',gap:7,padding:'10px 20px',background:THEME.white,border:`1.5px solid ${THEME.teal}`,borderRadius:6,color:THEME.tealText,cursor:'pointer',fontSize:11,fontWeight:700,letterSpacing:'.1em',textTransform:'uppercase'}}>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              Export PDF
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Processing state */}
-      {isPending && (
-        <div style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderRadius:12,padding:'40px 20px',textAlign:'center'}}>
-          <div style={{display:'flex',alignItems:'center',justifyContent:'center',gap:8,marginBottom:16}}>
-            {[0,1,2].map(i=>(
-              <div key={i} style={{width:10,height:10,borderRadius:'50%',background:THEME.teal,animation:'pulse 1s ease infinite',animationDelay:`${i*.2}s`}}/>
+      {showForm && (
+        <Card padding="18px 20px">
+          <SectionHeading>Record decision</SectionHeading>
+          <div role="group" aria-label="Decision" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 14 }}>
+            {DECISION_BTNS.map(btn => (
+              <button key={btn.value} aria-pressed={decision === btn.value} onClick={() => setDecision(btn.value)}
+                style={{
+                  minHeight: 44, borderRadius: 8, cursor: 'pointer', fontSize: 14, fontWeight: 500,
+                  border: decision === btn.value ? `2px solid ${BRAND.blue}` : `1px solid ${BRAND.line}`,
+                  background: decision === btn.value ? BRAND.tint : BRAND.white,
+                  color: decision === btn.value ? BRAND.blue : BRAND.ink,
+                }}>
+                {btn.label}
+              </button>
             ))}
           </div>
-          <div style={{fontSize:16,fontWeight:700,color:THEME.tealText,marginBottom:6}}>
-            {caseData.status === 'processing' ? 'Analysis in progress…' : 'Queued for analysis…'}
-          </div>
-          <div style={{fontSize:14,color:THEME.slateText}}>This page refreshes automatically every 5 seconds.</div>
-        </div>
+          <textarea className="mdd-field" value={notes} onChange={e => setNotes(e.target.value)} rows={3} placeholder="Optional notes"
+            aria-label="Decision notes" style={{ ...fieldStyle, minHeight: 80, padding: '10px 12px', resize: 'vertical', marginBottom: 12 }} />
+          {decisionError && <Notice tone="fail" style={{ marginBottom: 10, fontSize: 13 }}>{decisionError}</Notice>}
+          <Button onClick={handleDecision} disabled={!decision || submitting} style={{ width: '100%' }}>
+            {submitting ? 'Saving…' : 'Save decision'}
+          </Button>
+        </Card>
       )}
 
-      {/* Failed state */}
-      {caseData.status === 'failed' && (
-        <div style={{background:THEME.redBg,border:'1.5px solid #EBA9A7',borderRadius:10,padding:'20px 24px'}}>
-          <div style={{fontSize:15,fontWeight:700,color:THEME.redText,marginBottom:6}}>Analysis Failed</div>
-          <div style={{fontSize:14,color:THEME.redText}}>{caseData.error_message || 'Analysis could not be completed. Please try again.'}</div>
-        </div>
+      {!isManager && !caseData.analyst_decision && caseData.status === 'completed' && (
+        <Card padding="14px 18px" style={{ background: BRAND.paper }}>
+          <span style={{ ...subtle, fontStyle: 'italic' }}>Decision pending manager review.</span>
+        </Card>
       )}
 
-      {/* Completed result */}
-      {result && (
+      {caseData.decisions?.length > 0 && (
+        <Card padding="18px 20px">
+          <SectionHeading>Decision history</SectionHeading>
+          <ol style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 14 }}>
+            {caseData.decisions.map(d => (
+              <li key={d.id} style={{ display: 'flex', gap: 12 }}>
+                <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: BRAND.sky, marginTop: 7, flexShrink: 0 }} />
+                <div>
+                  <DecisionLabel value={d.decision} />
+                  <div style={subtle}>{d.user_name || d.user_email} · {when(d.created_at)}</div>
+                  {d.notes && <div style={{ fontSize: 14, color: BRAND.body, marginTop: 4, lineHeight: 1.5 }}>{d.notes}</div>}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </Card>
+      )}
+
+      {(isManager || caseData.annotations?.length > 0) && (
+        <Card padding="18px 20px">
+          <SectionHeading>Review notes</SectionHeading>
+          {caseData.annotations?.length > 0 ? (
+            caseData.annotations.map(a => (
+              <div key={a.id} style={{ marginBottom: 12, paddingLeft: 10, borderLeft: `2px solid ${BRAND.line}` }}>
+                <div style={{ fontSize: 14, whiteSpace: 'pre-wrap', color: BRAND.body }}>{a.note}</div>
+                <div style={subtle}>{a.user_name || a.user_email} · {when(a.created_at)}</div>
+              </div>
+            ))
+          ) : (
+            <div style={{ ...subtle, fontStyle: 'italic', marginBottom: 8 }}>No notes yet.</div>
+          )}
+          {isManager && (
+            <div style={{ marginTop: 10 }}>
+              <textarea className="mdd-field" value={noteText} onChange={e => setNoteText(e.target.value)} rows={2} maxLength={5000}
+                placeholder="Add a review note" aria-label="Review note" style={{ ...fieldStyle, minHeight: 64, padding: '10px 12px', resize: 'vertical', marginBottom: 10 }} />
+              {noteError && <Notice tone="fail" style={{ marginBottom: 10, fontSize: 13 }}>{noteError}</Notice>}
+              <Button variant="secondary" onClick={handleAddNote} disabled={!noteText.trim() || noteSaving}>
+                {noteSaving ? 'Saving…' : 'Add note'}
+              </Button>
+            </div>
+          )}
+        </Card>
+      )}
+    </div>
+  );
+
+  return (
+    <PageContainer style={{ paddingTop: 40, paddingBottom: 56 }}>
+      <Link to="/cases" className="mdd-link" style={{ fontSize: 14 }}>← Case history</Link>
+
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', margin: '16px 0 24px' }}>
         <div>
-          {/* KPI cards */}
-          <ResultKpis result={result} disposition={disposition} />
-
-          {/* Summary */}
-          <Card accent={THEME.teal} accentSide="left" padding="18px 22px" style={{marginBottom:16}}>
-            <SectionHeading>Executive Summary</SectionHeading>
-            <p style={{margin:0,fontSize:14,color:THEME.charcoal,lineHeight:1.85}}>{result.summary}</p>
-          </Card>
-
-          {/* Key flags */}
-          {(result.keyFlags||[]).length > 0 && (
-            <div style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderRadius:8,padding:'18px 20px',marginBottom:16}}>
-              <SectionHeading>Key Signals</SectionHeading>
-              <div className="mdd-two-col" style={{display:'grid',gridTemplateColumns:'repeat(2,1fr)',gap:8}}>
-                {(result.keyFlags||[]).map((f,i)=>(
-                  <KeyFlagItem key={i} flag={f} style={{padding:'8px 12px'}} />
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Check matrix */}
-          {groups.map(group=>(
-            <div key={group} style={{marginBottom:24}}>
-              <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:12}}>
-                <div style={{fontSize:14,fontWeight:700,color:THEME.tealText}}>{group}</div>
-                <div style={{flex:1,height:1,background:THEME.border}}/>
-              </div>
-              <div style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderRadius:10,overflow:'hidden'}}>
-                <div className="mdd-check-head" style={{display:'grid',gridTemplateColumns:'200px 176px 1fr',background:THEME.teal}}>
-                  {['Check Parameter','Status','Finding'].map(h=>(
-                    <div key={h} style={{padding:'10px 14px',fontSize:11,color:'#fff',fontWeight:700,letterSpacing:'.14em',textTransform:'uppercase'}}>{h}</div>
-                  ))}
-                </div>
-                {CHECKS.filter(c=>c.group===group).map((ch,idx,arr)=>{
-                  const c=(result.checks||{})[ch.id]||{status:'INFO',finding:'—'};
-                  return (
-                    <div key={ch.id} className="check-row" style={{display:'grid',gridTemplateColumns:'200px 176px 1fr',borderBottom:idx<arr.length-1?`1px solid ${THEME.border}`:'none',background:idx%2===0?THEME.white:THEME.cream,transition:'background .15s'}}>
-                      <div style={{padding:'12px 14px',fontSize:14,fontWeight:600,color:THEME.charcoal,borderRight:`1px solid ${THEME.border}`,display:'flex',alignItems:'center'}}>{ch.label}</div>
-                      <div style={{padding:'12px 14px',borderRight:`1px solid ${THEME.border}`,display:'flex',alignItems:'center'}}>
-                        <StatusBadge check={c} />
-                      </div>
-                      <div style={{padding:'12px 14px',fontSize:14,color:THEME.charcoal,lineHeight:1.65,display:'flex',alignItems:'center'}}>{c.finding}</div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-
-          {/* Conditions */}
-          {(result.conditions||[]).length>0&&(
-            <div style={{background:THEME.amberBg,border:'1.5px solid #F7CC7A',borderRadius:10,padding:'18px 22px',marginBottom:14}}>
-              <div style={{fontSize:15,fontWeight:700,color:THEME.amberText,marginBottom:12}}>Conditions for Onboarding</div>
-              {result.conditions.map((c,i)=>(
-                <div key={i} style={{display:'flex',gap:10,fontSize:14,color:THEME.charcoal,lineHeight:1.7,marginBottom:8,padding:'8px 12px',background:'rgba(255,255,255,.5)',borderRadius:6}}>
-                  <span style={{fontWeight:700,color:THEME.amberText,flexShrink:0}}>{i+1}.</span><span>{c}</span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Metadata */}
-          <div style={{background:THEME.cream,border:`1px solid ${THEME.border}`,borderRadius:8,padding:'14px 18px',fontSize:12,color:THEME.slateText}}>
-            <span>Case ID: {caseData.id}</span>
-            <span style={{margin:'0 16px'}}>·</span>
-            <span>Submitted by: {caseData.user_name || caseData.user_email}</span>
-            <span style={{margin:'0 16px'}}>·</span>
-            <span>Created: {new Date(caseData.created_at).toLocaleString('en-IN')}</span>
-            {caseData.completed_at && (
-              <><span style={{margin:'0 16px'}}>·</span><span>Completed: {new Date(caseData.completed_at).toLocaleString('en-IN')}</span></>
-            )}
+          <h1 style={{ fontFamily: BRAND_FONT.heading, fontSize: 32, color: BRAND.ink, lineHeight: 1.2 }}>
+            {caseData.merchant_name || caseData.domain}
+          </h1>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 14px', marginTop: 8, ...subtle }}>
+            {caseData.merchant_name && <span style={{ fontFamily: BRAND_FONT.mono }}>{caseData.domain}</span>}
+            <span>Case {caseData.id}</span>
+            <span>Submitted by {caseData.user_name || caseData.user_email} · {when(caseData.created_at)}</span>
+            <CaseStatus status={caseData.status} />
           </div>
-
-          {/* ── Analyst Decision Panel ─────────────────────────────────────── */}
-          {caseData.analyst_decision ? (
-            /* Read-only: decision already recorded */
-            (() => {
-              const dm = DECISION_MAP[caseData.analyst_decision] || { label: caseData.analyst_decision, color: THEME.tealText, bg: THEME.cream, border: THEME.border };
-              return (
-                <div style={{marginTop:14,background:dm.bg,border:`1.5px solid ${dm.border}`,borderRadius:10,padding:'18px 22px'}}>
-                  <div style={{fontSize:11,color:textColor(dm.color),letterSpacing:'.16em',textTransform:'uppercase',fontWeight:700,marginBottom:8}}>Analyst Decision</div>
-                  <div style={{display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}}>
-                    <span style={{fontSize:15,fontWeight:700,color:textColor(dm.color)}}>{dm.label}</span>
-                    {caseData.analyst_notes && (
-                      <span style={{fontSize:14,color:THEME.charcoal,borderLeft:`2px solid ${dm.border}`,paddingLeft:12}}>{caseData.analyst_notes}</span>
-                    )}
-                  </div>
-                  {caseData.decisions?.length > 0 && (
-                    <div style={{marginTop:12,paddingTop:10,borderTop:`1px solid ${dm.border}`}}>
-                      <div style={{fontSize:11,color:THEME.slateText,letterSpacing:'.14em',textTransform:'uppercase',fontWeight:700,marginBottom:6}}>Decision history</div>
-                      {caseData.decisions.map(d => (
-                        <div key={d.id} style={{fontSize:12,color:THEME.charcoal,marginBottom:4}}>
-                          <strong>{(DECISION_MAP[d.decision] || {label:d.decision}).label}</strong>
-                          {' '}by {d.user_name || d.user_email} on {new Date(d.created_at).toLocaleString('en-IN')}
-                          {d.notes ? ` — ${d.notes}` : ''}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })()
-          ) : isManager && caseData.status === 'completed' ? (
-            /* Action form: manager, completed, no prior decision */
-            <div style={{marginTop:14,background:THEME.white,border:`1px solid ${THEME.border}`,borderRadius:10,padding:'18px 22px'}}>
-              <div style={{fontSize:11,color:THEME.tealText,letterSpacing:'.16em',textTransform:'uppercase',fontWeight:700,marginBottom:14}}>Record Decision</div>
-              <div style={{display:'flex',gap:8,marginBottom:14,flexWrap:'wrap'}}>
-                {DECISION_BTNS.map(btn=>(
-                  <button key={btn.value} onClick={()=>setDecision(btn.value)}
-                    style={{padding:'9px 16px',borderRadius:6,border:`1.5px solid ${btn.color}`,cursor:'pointer',fontSize:12,fontWeight:700,letterSpacing:'.06em',transition:'all .15s',
-                      background: decision===btn.value ? btn.color : THEME.white,
-                      color:      decision===btn.value ? '#fff'     : textColor(btn.color),
-                    }}>
-                    {btn.label}
-                  </button>
-                ))}
-              </div>
-              <textarea value={notes} onChange={e=>setNotes(e.target.value)} rows={3} placeholder="Optional analyst notes…"
-                style={{width:'100%',border:`1.5px solid ${THEME.border}`,borderRadius:6,padding:'10px 12px',fontSize:14,color:THEME.charcoal,resize:'vertical',marginBottom:12,boxSizing:'border-box'}}/>
-              {decisionError && (
-                <div style={{background:THEME.redBg,border:'1.5px solid #EBA9A7',borderRadius:6,padding:'8px 12px',fontSize:12,color:THEME.redText,marginBottom:10}}>{decisionError}</div>
-              )}
-              <button onClick={handleDecision} disabled={!decision||submitting}
-                style={{padding:'10px 28px',background:(!decision||submitting)?THEME.slate:THEME.teal,color:'#fff',border:'none',borderRadius:6,cursor:(!decision||submitting)?'not-allowed':'pointer',fontSize:11,fontWeight:700,letterSpacing:'.1em',textTransform:'uppercase',transition:'background .2s'}}>
-                {submitting ? 'Saving…' : 'Submit Decision'}
-              </button>
-            </div>
-          ) : !isManager && !caseData.analyst_decision && caseData.status === 'completed' ? (
-            <div style={{marginTop:14,padding:'12px 16px',background:THEME.cream,border:`1px solid ${THEME.border}`,borderRadius:8,fontSize:12,color:THEME.slateText,fontStyle:'italic'}}>
-              Decision pending manager review.
-            </div>
-          ) : null}
-
-          {/* ── Review Notes (annotations) ─────────────────────────────────── */}
-          {(isManager || caseData.annotations?.length > 0) && (
-            <div style={{marginTop:14,background:THEME.white,border:`1px solid ${THEME.border}`,borderRadius:10,padding:'18px 22px'}}>
-              <div style={{fontSize:11,color:THEME.tealText,letterSpacing:'.16em',textTransform:'uppercase',fontWeight:700,marginBottom:10}}>Review Notes</div>
-              {caseData.annotations?.length > 0 ? (
-                caseData.annotations.map(a => (
-                  <div key={a.id} style={{fontSize:12,color:THEME.charcoal,marginBottom:8,paddingLeft:10,borderLeft:`2px solid ${THEME.border}`}}>
-                    <div style={{whiteSpace:'pre-wrap'}}>{a.note}</div>
-                    <div style={{fontSize:12,color:THEME.slateText,marginTop:2}}>
-                      {a.user_name || a.user_email} · {new Date(a.created_at).toLocaleString('en-IN')}
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <div style={{fontSize:12,color:THEME.slateText,fontStyle:'italic',marginBottom:8}}>No notes yet.</div>
-              )}
-              {isManager && (
-                <div style={{marginTop:10}}>
-                  <textarea value={noteText} onChange={e=>setNoteText(e.target.value)} rows={2} maxLength={5000} placeholder="Add a review note…"
-                    style={{width:'100%',border:`1.5px solid ${THEME.border}`,borderRadius:6,padding:'10px 12px',fontSize:14,color:THEME.charcoal,resize:'vertical',marginBottom:10,boxSizing:'border-box'}}/>
-                  {noteError && (
-                    <div style={{background:THEME.redBg,border:'1.5px solid #EBA9A7',borderRadius:6,padding:'8px 12px',fontSize:12,color:THEME.redText,marginBottom:10}}>{noteError}</div>
-                  )}
-                  <button onClick={handleAddNote} disabled={!noteText.trim()||noteSaving}
-                    style={{padding:'8px 22px',background:(!noteText.trim()||noteSaving)?THEME.slate:THEME.teal,color:'#fff',border:'none',borderRadius:6,cursor:(!noteText.trim()||noteSaving)?'not-allowed':'pointer',fontSize:11,fontWeight:700,letterSpacing:'.1em',textTransform:'uppercase'}}>
-                    {noteSaving ? 'Saving…' : 'Add Note'}
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
         </div>
+        {result && <Button variant="secondary" onClick={openPDF}>Download report</Button>}
+      </div>
+
+      {isPending && (
+        <Notice tone="info" style={{ marginBottom: 16 }}>
+          <b>{caseData.status === 'processing' ? 'Analysis in progress.' : 'Queued for analysis.'}</b>{' '}
+          This page refreshes automatically every 5 seconds.
+        </Notice>
+      )}
+
+      {caseData.status === 'failed' && (
+        <Notice tone="fail" style={{ marginBottom: 16 }}>
+          <b>Analysis failed.</b> {caseData.error_message || 'Analysis could not be completed. Please try again.'}
+        </Notice>
+      )}
+
+      {result && (
+        <>
+          <ResultKpis result={result} disposition={disposition} />
+          <div className="mdd-detail-grid">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
+              <Card padding="18px 20px">
+                <SectionHeading>Executive summary</SectionHeading>
+                <p style={{ fontSize: 14, color: BRAND.body, lineHeight: 1.7 }}>{result.summary}</p>
+              </Card>
+
+              {(result.keyFlags || []).length > 0 && (
+                <Card padding="18px 20px">
+                  <SectionHeading>Key signals</SectionHeading>
+                  <div className="mdd-two-col" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
+                    {result.keyFlags.map((f, i) => <KeyFlagItem key={i} flag={f} />)}
+                  </div>
+                </Card>
+              )}
+
+              {groups.map(group => <CheckGroupTable key={group} group={group} checks={result.checks} />)}
+
+              {(result.conditions || []).length > 0 && (
+                <Card padding="18px 20px" style={{ background: CHECK_STATUS.CAUTION.bg, borderColor: CHECK_STATUS.CAUTION.border }}>
+                  <SectionHeading>Conditions for onboarding</SectionHeading>
+                  <ol style={{ paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 8, fontSize: 14, color: BRAND.body, lineHeight: 1.6 }}>
+                    {result.conditions.map((c, i) => <li key={i}>{c}</li>)}
+                  </ol>
+                </Card>
+              )}
+            </div>
+            <aside aria-label="Decision">{sidePanels}</aside>
+          </div>
+        </>
       )}
     </PageContainer>
   );
