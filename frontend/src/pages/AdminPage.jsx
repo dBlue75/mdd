@@ -13,7 +13,7 @@ import { fieldStyle, labelStyle } from '../components/ui/fieldStyle';
 
 const head = { padding: '10px 16px', fontSize: 12, fontWeight: 600, color: BRAND.muted, letterSpacing: '.12em', textTransform: 'uppercase' };
 const cell = { padding: '12px 16px', fontSize: 13, color: BRAND.muted };
-const USER_COLS = '1fr 1.2fr 110px 110px 170px 130px';
+const USER_COLS = 'minmax(120px,1fr) minmax(160px,1.3fr) 110px 110px 200px 150px';
 const AUDIT_COLS = '170px 1fr 1fr 1fr 130px';
 
 export default function AdminPage() {
@@ -123,7 +123,7 @@ export default function AdminPage() {
               </div>
               <div>
                 <label htmlFor="admin-password" style={labelStyle}>Temporary password</label>
-                <input id="admin-password" className="mdd-field" style={fieldStyle} type="password" value={form.password} onChange={e => setForm(f => ({ ...f, password: e.target.value }))} placeholder="12+ characters, letter and number" />
+                <input id="admin-password" className="mdd-field" style={fieldStyle} type="password" value={form.password} onChange={e => setForm(f => ({ ...f, password: e.target.value }))} placeholder="12+ characters" />
               </div>
               <div>
                 <label htmlFor="admin-role" style={labelStyle}>Role</label>
