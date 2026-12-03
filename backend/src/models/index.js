@@ -130,8 +130,16 @@ const Cases = {
 
   async setProcessing(id) {
     await db.query(
-      `UPDATE cases SET status = 'processing', processing_started_at = NOW() WHERE id = $1`,
+      `UPDATE cases SET status = 'processing', processing_started_at = NOW(), progress = 5 WHERE id = $1`,
       [id]
+    );
+  },
+
+  // Progress only ever moves forward, and only while the case is still processing.
+  async setProgress(id, pct) {
+    await db.query(
+      `UPDATE cases SET progress = $2 WHERE id = $1 AND status = 'processing' AND progress < $2`,
+      [id, Math.max(0, Math.min(99, Math.round(pct)))]
     );
   },
 
@@ -140,6 +148,7 @@ const Cases = {
       `UPDATE cases
        SET status = 'completed',
            completed_at = NOW(),
+           progress         = 100,
            merchant_name    = $2,
            overall_risk     = $3,
            mcc_code         = $4,

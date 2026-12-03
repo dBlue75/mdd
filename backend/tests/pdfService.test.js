@@ -131,3 +131,26 @@ describe('buildHtml - Not assessed badge, one name for the verdict, readable sum
     expect(box).toContain('white-space:nowrap');
   });
 });
+
+describe('report colours', () => {
+  const html = buildHtml({
+    merchantName: 'Shop', domain: 'shop.test', overallRisk: 'MEDIUM', suggested_disposition: 'APPROVE WITH CONDITIONS',
+    summary: 'ok', checks: {}, keyFlags: [], conditions: [],
+  });
+
+  test('asks the browser to keep background colours when printing or saving as PDF', () => {
+    expect(html).toContain('print-color-adjust:exact');
+    expect(html).toContain('-webkit-print-color-adjust:exact');
+  });
+
+  test('uses the blue palette and no longer the old teal one', () => {
+    expect(html).toContain('#004AAD');
+    expect(html).toContain('#0A1F44');
+    expect(html).not.toMatch(/#028090|#00A896|#F5F5F5/i);
+  });
+
+  test('uses the current product descriptor', () => {
+    expect(html).toContain('Merchant Due Diligence');
+    expect(html).not.toContain('Merchant Intelligence Platform');
+  });
+});

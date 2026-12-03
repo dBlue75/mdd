@@ -13,6 +13,7 @@ import CaseStatus from '../components/ui/CaseStatus';
 import DecisionLabel from '../components/ui/DecisionLabel';
 import { DECISION } from '../constants/theme';
 import SectionHeading from '../components/ui/SectionHeading';
+import ProgressBar from '../components/ui/ProgressBar';
 import { fieldStyle } from '../components/ui/fieldStyle';
 import { useAuth } from '../context/AuthContext';
 
@@ -64,7 +65,7 @@ export default function CaseDetailPage() {
           clearInterval(poll);
         }
       }
-    }, 5000);
+    }, 2000);
 
     return () => { active = false; clearInterval(poll); };
   }, [id]);
@@ -229,10 +230,10 @@ export default function CaseDetailPage() {
       </div>
 
       {isPending && (
-        <Notice tone="info" style={{ marginBottom: 16 }}>
-          <b>{caseData.status === 'processing' ? 'Analysis in progress.' : 'Queued for analysis.'}</b>{' '}
-          This page refreshes automatically every 5 seconds.
-        </Notice>
+        <Card padding="18px 20px" style={{ marginBottom: 16 }}>
+          <ProgressBar value={caseData.progress} status={caseData.status} />
+          <div style={{ fontSize: 13, color: BRAND.muted, marginTop: 10 }}>This page refreshes automatically.</div>
+        </Card>
       )}
 
       {caseData.status === 'failed' && (

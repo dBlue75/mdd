@@ -116,7 +116,7 @@ function getClient() {
  * other two are combined; if two fail the check fails with the first error. With one
  * model there is no voting.
  */
-async function analyzeMerchant(domain, scrapedContent) {
+async function analyzeMerchant(domain, scrapedContent, onVoterDone) {
   // Neutralise any attempt by the page to close our delimiter early.
   const safeContent = String(scrapedContent || '').replace(/<\/?\s*scraped_data\s*>/gi, '[removed]');
   const userMessage = `Run full merchant due diligence on: ${domain}
@@ -129,8 +129,14 @@ ${safeContent}
   const voting      = models.length > 1;
   const needed      = voting ? Math.floor(models.length / 2) + 1 : 1;
 
+  // onVoterDone(finished, total) lets the caller show progress as each voter finishes.
+  let finished = 0;
+  const tick = () => {
+    finished += 1;
+    try { if (onVoterDone) onVoterDone(finished, models.length); } catch { /* progress is cosmetic */ }
+  };
   const settled = await Promise.allSettled(
-    models.map(model => runVoter(model, domain, userMessage))
+    models.map(model => runVoter(model, domain, userMessage).finally(tick))
   );
   const results = settled.filter(r => r.status === 'fulfilled').map(r => r.value);
 
