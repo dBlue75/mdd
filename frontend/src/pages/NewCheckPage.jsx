@@ -153,7 +153,7 @@ export default function NewCheckPage() {
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
               <div className="domain-box" style={{ flex: '1 1 360px' }}>
                 <span aria-hidden="true" style={{ fontFamily: BRAND_FONT.mono, fontSize: 15, color: BRAND.muted, padding: '0 4px 0 16px' }}>https://</span>
-                <input id="check-domain" value={url} onChange={e => setUrl(e.target.value)} placeholder="merchant-website.com"
+                <input id="check-domain" value={url} onChange={e => setUrl(e.target.value.replace(/^\s*https?:\/\//i, ''))} placeholder="merchant-website.com"
                   autoComplete="off" spellCheck={false} />
               </div>
               <Button type="submit" disabled={loading} style={{ minHeight: 56, padding: '0 30px', borderRadius: 10, fontSize: 16 }}>

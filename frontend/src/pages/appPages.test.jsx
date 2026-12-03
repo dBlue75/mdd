@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 const mockList = vi.fn();
@@ -36,6 +36,13 @@ describe('case history', () => {
 });
 
 describe('new check', () => {
+  test('a pasted full address does not double the https:// prefix', () => {
+    render(<MemoryRouter><NewCheckPage /></MemoryRouter>);
+    const input = screen.getByLabelText('Merchant website');
+    fireEvent.change(input, { target: { value: 'https://hypefly.co.in/' } });
+    expect(input.value).toBe('hypefly.co.in/');
+  });
+
   test('lists 16 framework checks: 10 Automated and 6 Not assessed yet', () => {
     render(<MemoryRouter><NewCheckPage /></MemoryRouter>);
     expect(screen.getAllByRole('img', { name: 'Automated' })).toHaveLength(10);
