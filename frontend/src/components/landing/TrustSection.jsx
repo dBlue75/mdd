@@ -50,7 +50,7 @@ const ICONS = {
 };
 
 const ITEMS = [
-  { key: 'assessors',    title: 'Three independent assessors', text: 'Three AI assessors vote on every case, so one odd answer cannot decide it.' },
+  { key: 'assessors',    title: 'Multiple independent assessors', text: 'Multiple AI assessors vote on every case, so one odd answer cannot decide it.' },
   { key: 'rules',        title: 'Hard rules come first',       text: "A critical failure always forces a decline. Rules can only tighten the AI's verdict, never loosen it." },
   { key: 'manipulation', title: 'Resistant to manipulation',   text: 'Known attempts to steer the AI are detected and penalised.' },
   { key: 'humans',       title: 'Humans decide',               text: 'Analysts run checks and managers record the final decision, with a full audit trail of who, what and when.' },
