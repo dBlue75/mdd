@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MDD dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#004AAD}a:hover{color:#003A8C}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 980px; background: #F5F7FB; color: #33415C; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column">
+<dc-import name="AppHeader" active="dashboard" hint-size="100%,64px"></dc-import>
+<main style="flex: 1; width: 100%; max-width: 1200px; margin: 0 auto; box-sizing: border-box; padding: 40px 24px 64px; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="margin: 0; font-family: 'IBM Plex Sans', sans-serif; font-weight: 600; font-size: 32px; color: #0A1F44">Dashboard</h1>
+<span style="font-size: 14px; color: #4A5A78">Welcome back, Dev Admin</span>
+</div>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #4A5A78">{{g.title}}</h2>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+<sc-for list="{{g.items}}" as="s" hint-placeholder-count="4">
+<div style="background: #FFFFFF; border: 1px solid #D6E0F0; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 8px">
+<span style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: #33415C"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{s.dot}}"></span>{{s.label}}</span>
+<span style="font-family: 'IBM Plex Sans', sans-serif; font-size: 36px; font-weight: 600; color: #0A1F44; line-height: 1">{{s.value}}</span>
+<span style="font-size: 13px; color: #4A5A78">{{s.sub}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+</sc-for>
+<span style="font-size: 12px; color: #4A5A78">Sample values. A dot marks each status's colour; the label always carries the meaning.</span>
+</main>
+<footer style="border-top: 1px solid #D6E0F0; background: #FFFFFF">
+<div style="max-width: 1200px; margin: 0 auto; padding: 18px 24px; display: flex; justify-content: space-between; font-size: 13px; color: #4A5A78"><span>MDD · Merchant Due Diligence</span><span>© 2026</span></div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":980}}'>
+class Component extends DCLogic {
+renderVals() {
+const s = (label, value, dot, sub) => ({ label, value, dot, sub: sub || '' });
+return { groups: [
+{ title: 'Cases', items: [s('Total cases', '10', '#004AAD', 'All time'), s('Completed', '6', '#17703D'), s('In progress', '1', '#4F8DF5'), s('Failed', '3', '#A33D39')] },
+{ title: 'Manager decisions', items: [s('Approved', '2', '#17703D'), s('Approved with conditions', '3', '#004AAD'), s('Declined', '1', '#A33D39'), s('Escalated', '1', '#C28A1E')] },
+{ title: 'Activity', items: [s('High or critical risk', '2', '#A33D39', 'Assessed as high or critical'), s('Last 30 days', '9', '#004AAD', 'Cases submitted')] }
+] };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MDD case history</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#004AAD}a:hover{color:#003A8C}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 1100px; background: #F5F7FB; color: #33415C; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column">
+<dc-import name="AppHeader" active="cases" hint-size="100%,64px"></dc-import>
+<main style="flex: 1; width: 100%; max-width: 1200px; margin: 0 auto; box-sizing: border-box; padding: 40px 24px 64px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="margin: 0; font-family: 'IBM Plex Sans', sans-serif; font-weight: 600; font-size: 32px; color: #0A1F44">Case history</h1>
+<span style="font-size: 14px; color: #4A5A78">10 cases</span>
+</div>
+<a href="NewCheck.dc.html" style="background: #004AAD; color: #FFFFFF; text-decoration: none; padding: 12px 22px; border-radius: 8px; font-weight: 600; font-size: 15px">New check</a>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<label style="flex: 1 1 360px; display: flex; align-items: center; gap: 10px; background: #FFFFFF; border: 1px solid #D6E0F0; border-radius: 8px; padding: 0 14px; min-height: 44px">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4A5A78" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+<input type="search" aria-label="Search cases" placeholder="Search domain or merchant" style="flex: 1; border: 0; outline: none; font-family: Inter, sans-serif; font-size: 14px; color: #0A1F44; background: transparent">
+</label>
+<div role="group" aria-label="Filter by status" style="display: flex; flex-wrap: wrap; background: #FFFFFF; border: 1px solid #D6E0F0; border-radius: 8px; padding: 3px; gap: 2px">
+<button type="button" style="border: 0; border-radius: 6px; padding: 8px 14px; font-family: Inter, sans-serif; font-size: 13px; font-weight: 600; background: #0A1F44; color: #FFFFFF; cursor: pointer">All</button>
+<button type="button" style="border: 0; border-radius: 6px; padding: 8px 14px; font-family: Inter, sans-serif; font-size: 13px; font-weight: 500; background: transparent; color: #33415C; cursor: pointer">Completed</button>
+<button type="button" style="border: 0; border-radius: 6px; padding: 8px 14px; font-family: Inter, sans-serif; font-size: 13px; font-weight: 500; background: transparent; color: #33415C; cursor: pointer">Processing</button>
+<button type="button" style="border: 0; border-radius: 6px; padding: 8px 14px; font-family: Inter, sans-serif; font-size: 13px; font-weight: 500; background: transparent; color: #33415C; cursor: pointer">Pending</button>
+<button type="button" style="border: 0; border-radius: 6px; padding: 8px 14px; font-family: Inter, sans-serif; font-size: 13px; font-weight: 500; background: transparent; color: #33415C; cursor: pointer">Failed</button>
+</div>
+</div>
+
+<div style="background: #FFFFFF; border: 1px solid #D6E0F0; border-radius: 14px; overflow-x: auto">
+<div style="min-width: 900px">
+<div style="display: grid; grid-template-columns: 2.4fr 1.1fr 1.1fr 1.7fr 1.2fr 1fr; background: #F5F7FB; border-bottom: 1px solid #D6E0F0">
+<span style="padding: 12px 20px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #4A5A78">Merchant</span>
+<span style="padding: 12px 16px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #4A5A78">Status</span>
+<span style="padding: 12px 16px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #4A5A78">Risk</span>
+<span style="padding: 12px 16px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #4A5A78">Recommendation</span>
+<span style="padding: 12px 16px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #4A5A78">Submitted by</span>
+<span style="padding: 12px 20px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #4A5A78; text-align: right">Date</span>
+</div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+<a href="CaseDetail.dc.html" style="display: grid; grid-template-columns: 2.4fr 1.1fr 1.1fr 1.7fr 1.2fr 1fr; align-items: center; border-bottom: 1px solid #E6EBF3; text-decoration: none; color: #33415C">
+<span style="padding: 14px 20px; display: flex; flex-direction: column; gap: 2px"><b style="font-size: 14px; font-weight: 600; color: #0A1F44">{{r.name}}</b><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #4A5A78">{{r.domain}}</span></span>
+<span style="padding: 14px 16px"><span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: {{r.sFg}}"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{r.sDot}}"></span>{{r.status}}</span></span>
+<span style="padding: 14px 16px"><span style="display: inline-block; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 6px; background: {{r.rBg}}; color: {{r.rFg}}; border: 1px solid {{r.rBd}}">{{r.risk}}</span></span>
+<span style="padding: 14px 16px; font-size: 14px; color: #0A1F44">{{r.rec}}</span>
+<span style="padding: 14px 16px; font-size: 14px">{{r.by}}</span>
+<span style="padding: 14px 20px; font-size: 13px; color: #4A5A78; text-align: right">{{r.date}}</span>
+</a>
+</sc-for>
+</div>
+</div>
+<span style="font-size: 12px; color: #4A5A78">Sample rows. Each row opens the case.</span>
+</main>
+<footer style="border-top: 1px solid #D6E0F0; background: #FFFFFF">
+<div style="max-width: 1200px; margin: 0 auto; padding: 18px 24px; display: flex; justify-content: space-between; font-size: 13px; color: #4A5A78"><span>MDD · Merchant Due Diligence</span><span>© 2026</span></div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() {
+const st = { Completed: ['#17703D', '#17703D'], Failed: ['#A33D39', '#A33D39'], Processing: ['#004AAD', '#4F8DF5'] };
+const rk = {
+'Low': ['#EDF7F2', '#17703D', '#BFE3CD'],
+'Medium-low': ['#FFFFFF', '#17703D', '#BFE3CD'],
+'Medium': ['#FEF8EC', '#8A5A0E', '#F3D9A4'],
+'High': ['#FDF0E6', '#A24A07', '#F2C9A8'],
+'Critical': ['#A33D39', '#FFFFFF', '#A33D39'],
+'Not available': ['#EEF1F6', '#4A5A78', '#D6E0F0']
+};
+const row = (name, domain, status, risk, rec, by, date) => {
+const s = st[status]; const r = rk[risk];
+return { name, domain, status, sFg: s[0], sDot: s[1], risk, rBg: r[0], rFg: r[1], rBd: r[2], rec, by, date };
+};
+return { rows: [
+row('Example Store', 'example-store.in', 'Completed', 'Medium-low', 'Approve with conditions', 'Dev Analyst', '03 Dec 2026'),
+row('Sample Travel', 'sample-travel.co.in', 'Completed', 'Medium', 'Approve with conditions', 'Dev Admin', '03 Dec 2026'),
+row('Demo Pay', 'demo-pay.in', 'Processing', 'Not available', '—', 'Dev Manager', '03 Dec 2026'),
+row('Example Store', 'example-store.in', 'Completed', 'Low', 'Approve', 'Dev Manager', '02 Dec 2026'),
+row('No result', 'test-step4.invalid', 'Failed', 'Not available', '—', 'Dev Manager', '02 Dec 2026'),
+row('Replica Watches', 'sample-replica.shop', 'Completed', 'Critical', 'Decline', 'Dev Analyst', '01 Dec 2026'),
+row('Gadget Hub', 'sample-gadgets.in', 'Completed', 'High', 'Decline', 'Dev Admin', '28 Nov 2026')
+] };
+}
+}
+</script>
+</body>
+</html>
