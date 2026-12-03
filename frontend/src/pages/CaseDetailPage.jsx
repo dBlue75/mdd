@@ -11,9 +11,12 @@ import Button from '../components/ui/Button';
 import Notice from '../components/ui/Notice';
 import CaseStatus from '../components/ui/CaseStatus';
 import DecisionLabel from '../components/ui/DecisionLabel';
+import { DECISION } from '../constants/theme';
 import SectionHeading from '../components/ui/SectionHeading';
 import { fieldStyle } from '../components/ui/fieldStyle';
 import { useAuth } from '../context/AuthContext';
+
+const DecisionText = ({ value }) => DECISION[value]?.label || String(value).replace(/_/g, ' ');
 
 export default function CaseDetailPage() {
   const { id }       = useParams();
@@ -97,11 +100,12 @@ export default function CaseDetailPage() {
     window.open(casesAPI.pdfUrl(id), '_blank');
   }
 
+  // Each decision keeps its own tint; the chosen one gets a 2px border and aria-pressed.
   const DECISION_BTNS = [
-    { value: 'APPROVED',                label: 'Approve' },
-    { value: 'APPROVE_WITH_CONDITIONS', label: 'With conditions' },
-    { value: 'ESCALATE',                label: 'Escalate' },
-    { value: 'DECLINED',                label: 'Decline' },
+    { value: 'APPROVED',                label: 'Approve',         s: CHECK_STATUS.PASS },
+    { value: 'APPROVE_WITH_CONDITIONS', label: 'With conditions', s: { text: BRAND.ink, bg: BRAND.white, border: BRAND.line } },
+    { value: 'ESCALATE',                label: 'Escalate',        s: CHECK_STATUS.CAUTION },
+    { value: 'DECLINED',                label: 'Decline',         s: CHECK_STATUS.FAIL },
   ];
   const when = (d) => new Date(d).toLocaleString('en-IN');
 
@@ -133,22 +137,22 @@ export default function CaseDetailPage() {
 
       {showForm && (
         <Card padding="18px 20px">
-          <SectionHeading>Record decision</SectionHeading>
+          <SectionHeading style={{ marginBottom: 6 }}>Record decision</SectionHeading>
+          <p style={{ ...subtle, lineHeight: 1.5, marginBottom: 14 }}>Managers record the final decision. It is added to the audit trail.</p>
           <div role="group" aria-label="Decision" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 14 }}>
             {DECISION_BTNS.map(btn => (
               <button key={btn.value} aria-pressed={decision === btn.value} onClick={() => setDecision(btn.value)}
                 style={{
-                  minHeight: 44, borderRadius: 8, cursor: 'pointer', fontSize: 14, fontWeight: 500,
-                  border: decision === btn.value ? `2px solid ${BRAND.blue}` : `1px solid ${BRAND.line}`,
-                  background: decision === btn.value ? BRAND.tint : BRAND.white,
-                  color: decision === btn.value ? BRAND.blue : BRAND.ink,
+                  minHeight: 44, borderRadius: 8, cursor: 'pointer', fontSize: 14, fontWeight: 600,
+                  border: decision === btn.value ? `2px solid ${btn.s.text}` : `1px solid ${btn.s.border}`,
+                  background: btn.s.bg, color: btn.s.text,
                 }}>
                 {btn.label}
               </button>
             ))}
           </div>
-          <textarea className="mdd-field" value={notes} onChange={e => setNotes(e.target.value)} rows={3} placeholder="Optional notes"
-            aria-label="Decision notes" style={{ ...fieldStyle, minHeight: 80, padding: '10px 12px', resize: 'vertical', marginBottom: 12 }} />
+          <label htmlFor="decision-note" style={{ display: 'block', fontSize: 13, fontWeight: 500, color: BRAND.ink, marginBottom: 6 }}>Note</label>
+          <textarea id="decision-note" className="mdd-field" value={notes} onChange={e => setNotes(e.target.value)} rows={3} placeholder="Reason for the decision" style={{ ...fieldStyle, minHeight: 80, padding: '10px 12px', resize: 'vertical', marginBottom: 12 }} />
           {decisionError && <Notice tone="fail" style={{ marginBottom: 10, fontSize: 13 }}>{decisionError}</Notice>}
           <Button onClick={handleDecision} disabled={!decision || submitting} style={{ width: '100%' }}>
             {submitting ? 'Saving…' : 'Save decision'}
@@ -165,18 +169,15 @@ export default function CaseDetailPage() {
       {caseData.decisions?.length > 0 && (
         <Card padding="18px 20px">
           <SectionHeading>Decision history</SectionHeading>
-          <ol style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             {caseData.decisions.map(d => (
-              <li key={d.id} style={{ display: 'flex', gap: 12 }}>
-                <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: BRAND.sky, marginTop: 7, flexShrink: 0 }} />
-                <div>
-                  <DecisionLabel value={d.decision} />
-                  <div style={subtle}>{d.user_name || d.user_email} · {when(d.created_at)}</div>
-                  {d.notes && <div style={{ fontSize: 14, color: BRAND.body, marginTop: 4, lineHeight: 1.5 }}>{d.notes}</div>}
-                </div>
-              </li>
+              <div key={d.id} style={{ display: 'flex', flexDirection: 'column', gap: 4, borderLeft: `2px solid ${BRAND.line}`, paddingLeft: 14 }}>
+                <b style={{ fontSize: 14, color: BRAND.ink }}><DecisionText value={d.decision} /> by {d.user_name || d.user_email}</b>
+                <span style={subtle}>{when(d.created_at)}</span>
+                {d.notes && <span style={{ fontSize: 14, lineHeight: 1.5 }}>{d.notes}</span>}
+              </div>
             ))}
-          </ol>
+          </div>
         </Card>
       )}
 
@@ -209,7 +210,7 @@ export default function CaseDetailPage() {
   );
 
   return (
-    <PageContainer style={{ paddingTop: 40, paddingBottom: 56 }}>
+    <PageContainer style={{ paddingTop: 32, paddingBottom: 56 }}>
       <Link to="/cases" className="mdd-link" style={{ fontSize: 14 }}>← Case history</Link>
 
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', margin: '16px 0 24px' }}>

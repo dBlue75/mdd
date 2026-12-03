@@ -38,8 +38,9 @@ describe('case history', () => {
 describe('new check', () => {
   test('lists 16 framework checks: 10 Automated and 6 Not assessed yet', () => {
     render(<MemoryRouter><NewCheckPage /></MemoryRouter>);
-    expect(screen.getAllByText('Automated')).toHaveLength(10);
-    expect(screen.getAllByText('Not assessed yet')).toHaveLength(6);
+    expect(screen.getAllByRole('img', { name: 'Automated' })).toHaveLength(10);
+    expect(screen.getAllByRole('img', { name: 'Not assessed yet' })).toHaveLength(6);
+    expect(screen.getByText('10 of 16 automated')).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/runs all 16/i);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('New check');
   });

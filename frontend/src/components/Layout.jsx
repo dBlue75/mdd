@@ -28,11 +28,12 @@ export default function Layout() {
       <style>{`
         .nav-link { padding: 22px 0 18px; border-bottom: 2px solid transparent; font-size: 14px; font-weight: 500;
           color: ${BRAND.onInkMuted}; text-decoration: none; white-space: nowrap; }
+        .nav-link:focus-visible, .mdd-logout:focus-visible { outline-color: ${BRAND.white}; }
         .nav-link:hover { color: ${BRAND.white}; }
         .nav-link.active { color: ${BRAND.white}; border-bottom-color: ${BRAND.onInkLabel}; }
         .mdd-logout { background: none; border: none; cursor: pointer; font-size: 14px; font-weight: 500; color: ${BRAND.onInkLabel}; padding: 8px 0; }
         .mdd-logout:hover { color: ${BRAND.white}; text-decoration: underline; }
-        .mdd-header-inner { display: flex; align-items: center; gap: 32px; min-height: 64px; }
+        .mdd-header-inner { display: flex; align-items: center; gap: 40px; min-height: 64px; }
         @media (max-width: ${BREAKPOINTS.mobile}px) {
           .mdd-header-inner { flex-wrap: wrap; gap: 0 16px; padding-top: 10px; }
           .mdd-nav { order: 3; width: 100%; gap: 20px !important; overflow-x: auto; }
@@ -46,10 +47,10 @@ export default function Layout() {
       <header style={{ background: BRAND.ink, position: 'sticky', top: 0, zIndex: 100 }}>
         <PageContainer className="mdd-header-inner">
           <NavLink to="/check" aria-label="MDD, Merchant Due Diligence, new check" style={{ display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none', color: BRAND.onInk }}>
-            <ShieldMark />
+            <ShieldMark size={32} />
             <span style={{ display: 'flex', flexDirection: 'column' }}>
-              <b style={{ fontFamily: BRAND_FONT.heading, fontSize: 18, fontWeight: 600 }}>MDD</b>
-              <span style={{ fontSize: 12, color: BRAND.onInkSoft }}>Merchant Due Diligence</span>
+              <b style={{ fontFamily: BRAND_FONT.heading, fontSize: 16, fontWeight: 600 }}>MDD</b>
+              <span style={{ fontSize: 11, color: BRAND.onInkSoft }}>Merchant Due Diligence</span>
             </span>
           </NavLink>
 
@@ -61,7 +62,7 @@ export default function Layout() {
             <span className="mdd-user-meta" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <span style={{ fontSize: 14, color: BRAND.onInk }}>{displayName}</span>
               {user?.role && (
-                <span style={{ background: BRAND.inkChip, color: BRAND.onInkMuted, fontSize: 12, padding: '3px 10px', borderRadius: 6, textTransform: 'capitalize' }}>{user.role}</span>
+                <span style={{ background: BRAND.inkChip, color: BRAND.onInkMuted, fontSize: 12, padding: '4px 10px', borderRadius: 999, textTransform: 'capitalize' }}>{user.role}</span>
               )}
             </span>
             <button className="mdd-logout" onClick={handleLogout}>Log out</button>

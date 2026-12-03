@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { casesAPI } from '../services/api';
 import { BRAND, BRAND_FONT } from '../constants/theme';
 import PageContainer from '../components/ui/PageContainer';
@@ -10,7 +10,6 @@ import Notice from '../components/ui/Notice';
 import CaseStatus from '../components/ui/CaseStatus';
 import RiskChip from '../components/ui/RiskChip';
 import DecisionLabel from '../components/ui/DecisionLabel';
-import { fieldStyle } from '../components/ui/fieldStyle';
 
 const FILTERS = [
   { value: '',           label: 'All' },
@@ -21,8 +20,8 @@ const FILTERS = [
 ];
 
 // Header and rows share one grid so the columns line up.
-const COLUMNS = 'minmax(220px,2.2fr) 130px 130px minmax(190px,1.4fr) minmax(120px,1fr) 110px';
-const head = { padding: '10px 16px', fontSize: 12, fontWeight: 600, color: BRAND.muted, letterSpacing: '.12em', textTransform: 'uppercase' };
+const COLUMNS = '2.4fr 1.1fr 1.1fr 1.7fr 1.2fr 1fr';
+const head = { padding: '12px 16px', fontSize: 12, fontWeight: 600, color: BRAND.muted, letterSpacing: '.08em', textTransform: 'uppercase' };
 const cell = { padding: '14px 16px', display: 'flex', alignItems: 'center' };
 
 export default function CasesPage() {
@@ -69,10 +68,12 @@ export default function CasesPage() {
   return (
     <PageContainer style={{ paddingTop: 40, paddingBottom: 56 }}>
       <style>{`
-        .case-row:hover { background: ${BRAND.paper}; cursor: pointer; }
-        .filter-seg button { min-height: 44px; padding: 0 16px; border: none; background: ${BRAND.white}; color: ${BRAND.body}; font-size: 14px; cursor: pointer; border-right: 1px solid ${BRAND.line}; }
-        .filter-seg button:last-child { border-right: none; }
-        .filter-seg button[aria-pressed="true"] { background: ${BRAND.tint}; color: ${BRAND.blue}; font-weight: 600; }
+        .case-row:hover { background: ${BRAND.paper}; }
+        .filter-seg button { border: 0; border-radius: 6px; padding: 8px 14px; min-height: 36px; font-size: 13px; font-weight: 500; background: transparent; color: ${BRAND.body}; cursor: pointer; }
+        .filter-seg button:hover { background: ${BRAND.paper}; }
+        .filter-seg button[aria-pressed="true"] { background: ${BRAND.ink}; color: ${BRAND.white}; font-weight: 600; }
+        @media (min-width: 641px) { .cases-table { min-width: 900px; } }
+        .case-row { text-decoration: none; color: ${BRAND.body}; }
         @media (max-width: 640px) {
           .mdd-table-head { display: none !important; }
           .case-row { grid-template-columns: 1fr !important; padding: 8px 0; }
@@ -92,17 +93,21 @@ export default function CasesPage() {
       />
 
       <div style={{ display: 'flex', gap: 12, marginBottom: 20, flexWrap: 'wrap', alignItems: 'center' }}>
-        <input className="mdd-field" type="search" value={search} onChange={handleSearch} placeholder="Search domain or merchant"
-          aria-label="Search domain or merchant" style={{ ...fieldStyle, flex: 1, minWidth: 220, width: 'auto' }} />
-        <div className="filter-seg" role="group" aria-label="Filter by status" style={{ display: 'flex', border: `1px solid ${BRAND.line}`, borderRadius: 8, overflow: 'hidden', flexWrap: 'wrap' }}>
+        <label style={{ flex: '1 1 360px', display: 'flex', alignItems: 'center', gap: 10, background: BRAND.white, border: `1px solid ${BRAND.line}`, borderRadius: 8, padding: '0 14px', minHeight: 44 }}>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={BRAND.muted} strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+          <input type="search" value={search} onChange={handleSearch} placeholder="Search domain or merchant" aria-label="Search domain or merchant"
+            style={{ flex: 1, border: 0, outline: 'none', fontSize: 14, color: BRAND.ink, background: 'transparent' }} />
+        </label>
+        <div className="filter-seg" role="group" aria-label="Filter by status" style={{ display: 'flex', flexWrap: 'wrap', background: BRAND.white, border: `1px solid ${BRAND.line}`, borderRadius: 8, padding: 3, gap: 2 }}>
           {FILTERS.map(f => (
             <button key={f.value || 'all'} aria-pressed={status === f.value} onClick={() => handleStatus(f.value)}>{f.label}</button>
           ))}
         </div>
       </div>
 
-      <Card padding={0} style={{ overflow: 'hidden' }}>
-        <div className="mdd-table-head" style={{ display: 'grid', gridTemplateColumns: COLUMNS, background: BRAND.paper, borderBottom: `1px solid ${BRAND.lineSoft}` }}>
+      <Card padding={0} style={{ overflowX: 'auto' }}>
+        <div className="cases-table">
+        <div className="mdd-table-head" style={{ display: 'grid', gridTemplateColumns: COLUMNS, background: BRAND.paper, borderBottom: `1px solid ${BRAND.line}` }}>
           {['Merchant', 'Status', 'Risk', 'Recommendation', 'Submitted by', 'Date'].map((h, i) => (
             <div key={h} style={{ ...head, textAlign: i === 5 ? 'right' : 'left' }}>{h}</div>
           ))}
@@ -118,9 +123,7 @@ export default function CasesPage() {
         )}
 
         {cases.map((c, idx) => (
-          <div key={c.id} className="case-row" role="link" tabIndex={0}
-            onClick={() => navigate(`/cases/${c.id}`)}
-            onKeyDown={e => { if (e.key === 'Enter') navigate(`/cases/${c.id}`); }}
+          <Link key={c.id} className="case-row" to={`/cases/${c.id}`}
             style={{ display: 'grid', gridTemplateColumns: COLUMNS, borderBottom: idx < cases.length - 1 ? `1px solid ${BRAND.lineSoft}` : 'none' }}>
             <div style={{ ...cell, display: 'block' }}>
               <div style={{ fontSize: 14, fontWeight: c.merchant_name ? 600 : 400, color: BRAND.ink, wordBreak: 'break-word' }}>{c.merchant_name || c.domain}</div>
@@ -137,8 +140,9 @@ export default function CasesPage() {
             <div data-label="Date" style={{ ...cell, justifyContent: 'flex-end', fontSize: 13, color: BRAND.muted }}>
               {new Date(c.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
             </div>
-          </div>
+          </Link>
         ))}
+        </div>
       </Card>
 
       {totalPages > 1 && (

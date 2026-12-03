@@ -23,7 +23,7 @@ export default function KeyFlagItem({ flag, style }) {
   const t = TONE[tone];
   return (
     <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', background: t.s.bg, borderRadius: 8, padding: 12, fontSize: 14, lineHeight: 1.5, color: BRAND.body, ...style }}>
-      <b style={{ color: t.s.text, fontSize: 12, minWidth: 40 }}>{t.word}</b>
+      <b style={{ color: t.s.text, fontSize: 12, minWidth: 64 }}>{t.word}</b>
       <span>{text}</span>
     </div>
   );
