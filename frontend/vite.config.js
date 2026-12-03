@@ -11,9 +11,9 @@ export default defineConfig({
   server: {
     port: 3000,
     host: '0.0.0.0',
-    // Vite refuses unknown Host headers. Allow the free Cloudflare quick-tunnel
-    // domain so a demo link works; any other public hostname must be added here.
-    allowedHosts: ['.trycloudflare.com'],
+    // Vite refuses unknown Host headers. Allow the free Cloudflare quick-tunnel domain and the
+    // ngrok static domain so a demo link works; any other public hostname must be added here.
+    allowedHosts: ['.trycloudflare.com', 'constrict-huff-crease.ngrok-free.dev'],
     // File events do not cross from Windows into the Docker bind mount, so poll.
     watch: { usePolling: true, interval: 300 },
     proxy: {
