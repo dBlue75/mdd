@@ -1,27 +1,30 @@
 import React from 'react';
 import Card from './ui/Card';
-import SectionHeading from './ui/SectionHeading';
-import { THEME, TYPE, textColor } from '../constants/theme';
-import { RISK_COLOR, REC_COLOR } from '../constants/checks';
+import RiskChip from './ui/RiskChip';
+import { BRAND, BRAND_FONT } from '../constants/theme';
+import { DECISION } from '../constants/theme';
 
 // The three headline cards on a result: risk, recommendation and MCC.
-// Used by both the new-check results and the case page so they always match:
-// same height (the grid stretches them) and the same value size.
+// Used by both the new-check results and the case page so they always match.
+const label = { fontSize: 12, color: BRAND.muted, fontWeight: 600, letterSpacing: '.12em', textTransform: 'uppercase', marginBottom: 10 };
+
 export default function ResultKpis({ result, disposition }) {
-  const items = [
-    { label: 'Overall Risk',    value: result.overallRisk,         col: RISK_COLOR[result.overallRisk] || THEME.teal },
-    { label: 'Recommendation',  value: disposition,                col: REC_COLOR[disposition] || THEME.teal },
-    { label: 'Recommended MCC', value: result.mcc?.code || '—',    col: THEME.teal, sub: result.mcc?.description },
-  ];
+  const rec = disposition ? (DECISION[disposition]?.label || String(disposition).replace(/_/g, ' ')) : '—';
   return (
     <div className="mdd-kpi-grid">
-      {items.map(k => (
-        <Card key={k.label} accent={k.col} padding="16px 18px">
-          <SectionHeading color={THEME.slateText} style={{ marginBottom: 8 }}>{k.label}</SectionHeading>
-          <div style={{ fontSize: TYPE.h2, fontWeight: 700, color: textColor(k.col), lineHeight: 1.2 }}>{k.value || '—'}</div>
-          {k.sub && <div style={{ fontSize: TYPE.small, color: THEME.slateText, marginTop: 4 }}>{k.sub}</div>}
-        </Card>
-      ))}
+      <Card padding={20}>
+        <div style={label}>Overall risk</div>
+        <RiskChip risk={result.overallRisk} size={20} />
+      </Card>
+      <Card padding={20}>
+        <div style={label}>Recommendation</div>
+        <div style={{ fontSize: 22, fontFamily: BRAND_FONT.heading, fontWeight: 600, color: BRAND.ink, lineHeight: 1.2 }}>{rec}</div>
+      </Card>
+      <Card padding={20}>
+        <div style={label}>Recommended MCC</div>
+        <div style={{ fontSize: 22, fontFamily: BRAND_FONT.mono, fontWeight: 500, color: BRAND.ink, lineHeight: 1.2 }}>{result.mcc?.code || '—'}</div>
+        {result.mcc?.description && <div style={{ fontSize: 12, color: BRAND.muted, marginTop: 6 }}>{result.mcc.description}</div>}
+      </Card>
     </div>
   );
 }

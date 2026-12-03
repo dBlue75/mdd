@@ -1,16 +1,11 @@
 import React from 'react';
-import { THEME, RADIUS, SPACE } from '../../constants/theme';
+import { BRAND, SPACE } from '../../constants/theme';
 
-// White surface with a hairline border. `accent` adds a coloured edge on the
-// top or left side (accent colours are fills, never text).
-export default function Card({ children, accent, accentSide = 'top', padding = SPACE.xl, style }) {
-  const edge = accent ? { [accentSide === 'left' ? 'borderLeft' : 'borderTop']: `${accentSide === 'left' ? 4 : 3}px solid ${accent}` } : null;
+// White surface with a hairline border and a 14px radius.
+export default function Card({ children, padding = SPACE.xl, style, className, as: Tag = 'div' }) {
   return (
-    <div style={{
-      background: THEME.white, border: `1px solid ${THEME.border}`, borderRadius: RADIUS.card,
-      padding, ...edge, ...style,
-    }}>
+    <Tag className={className} style={{ background: BRAND.white, border: `1px solid ${BRAND.line}`, borderRadius: 14, padding, ...style }}>
       {children}
-    </div>
+    </Tag>
   );
 }

@@ -1,14 +1,18 @@
 import React from 'react';
-import { THEME, TYPE, SPACE } from '../../constants/theme';
+import { BRAND, BRAND_FONT, SPACE } from '../../constants/theme';
 
-// Small uppercase label that titles a card or section.
-export default function SectionHeading({ children, color = THEME.tealText, style }) {
+// kind="title": a card title (sentence case). kind="group": a small uppercase group label.
+export default function SectionHeading({ children, kind = 'title', style }) {
+  if (kind === 'group') {
+    return (
+      <h2 style={{ fontSize: 12, fontWeight: 600, color: BRAND.muted, letterSpacing: '.12em', textTransform: 'uppercase', marginBottom: SPACE.md, ...style }}>
+        {children}
+      </h2>
+    );
+  }
   return (
-    <div style={{
-      fontSize: TYPE.micro, fontWeight: 700, color, letterSpacing: '.14em',
-      textTransform: 'uppercase', marginBottom: SPACE.md, ...style,
-    }}>
+    <h2 style={{ fontFamily: BRAND_FONT.heading, fontSize: 18, fontWeight: 600, color: BRAND.ink, marginBottom: SPACE.md, ...style }}>
       {children}
-    </div>
+    </h2>
   );
 }

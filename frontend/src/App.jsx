@@ -11,12 +11,12 @@ import DashboardPage  from './pages/DashboardPage';
 import AdminPage      from './pages/AdminPage';
 import Layout         from './components/Layout';
 import GlobalStyles   from './components/ui/GlobalStyles';
-import { THEME }      from './constants/theme';
+import { BRAND }      from './constants/theme';
 
 function LoadingScreen() {
   return (
-    <div style={{ display:'flex', alignItems:'center', justifyContent:'center', height:'100vh', background:THEME.cream }}>
-      <div style={{ color:THEME.tealText, fontSize:14 }}>Loading…</div>
+    <div style={{ display:'flex', alignItems:'center', justifyContent:'center', height:'100vh', background:BRAND.paper }}>
+      <div style={{ color:BRAND.muted, fontSize:14 }}>Loading…</div>
     </div>
   );
 }

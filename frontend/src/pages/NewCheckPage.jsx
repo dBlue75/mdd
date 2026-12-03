@@ -1,18 +1,41 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { checksAPI, casesAPI } from '../services/api';
-import { THEME, CHECKS, GROUP_META, textColor } from '../constants/checks';
+import { CHECKS, GROUP_META } from '../constants/checks';
+import { FRAMEWORK_GROUPS } from '../constants/frameworkChecks';
+import { BRAND, BRAND_FONT, CHECK_STATUS, RISK } from '../constants/theme';
 import PageContainer from '../components/ui/PageContainer';
 import KeyFlagItem from '../components/KeyFlagItem';
 import ResultKpis from '../components/ResultKpis';
-import StatusBadge from '../components/ui/StatusBadge';
+import CheckGroupTable from '../components/CheckGroupTable';
 import Card from '../components/ui/Card';
+import Button from '../components/ui/Button';
+import Notice from '../components/ui/Notice';
 import SectionHeading from '../components/ui/SectionHeading';
 
-// NewCheckPage-only extension to THEME palette
-const beige = '#EEE8DC';
+const SCAN_MSGS = ['Fetching domain signals…', 'Applying BFSI regulatory ruleset…', 'Running compliance matrix…', 'Checking public domain signals…', 'Generating risk assessment…'];
+const EXAMPLES = ['dailyobjects.com', 'flipkart.com', 'razorpay.com'];
+const GROUPS = ['Website Checks', 'Public Domain Checks', 'Additional Checks'];
 
-const SCAN_MSGS = ['Fetching domain signals…','Applying BFSI regulatory ruleset…','Running compliance matrix…','Checking public domain signals…','Generating risk assessment…'];
+// The field has a fixed "https://" prefix, so strip any scheme the user types or pastes.
+const domainOf = (v) => v.trim().replace(/^https?:\/\//i, '');
+
+// Whether a check is automated today, read from frameworkChecks.js (same order as CHECKS).
+function isAutomated(check) {
+  const gi = GROUPS.indexOf(check.group);
+  const idx = CHECKS.filter(c => c.group === check.group).indexOf(check);
+  return !!FRAMEWORK_GROUPS[gi]?.items[idx]?.automated;
+}
+
+const StateTag = ({ automated }) => (
+  <span style={{
+    fontSize: 12, fontWeight: 600, padding: '4px 10px', borderRadius: 6, whiteSpace: 'nowrap',
+    background: automated ? CHECK_STATUS.INFO.bg : CHECK_STATUS.NOT_ASSESSED.bg,
+    color: automated ? CHECK_STATUS.INFO.text : CHECK_STATUS.NOT_ASSESSED.text,
+    border: `1px solid ${automated ? CHECK_STATUS.INFO.border : CHECK_STATUS.NOT_ASSESSED.border}`,
+  }}>
+    {automated ? 'Automated' : 'Not assessed yet'}
+  </span>
+);
 
 export default function NewCheckPage() {
   const [url,               setUrl]               = useState('');
@@ -22,11 +45,8 @@ export default function NewCheckPage() {
   const [error,             setError]             = useState('');
   const [tick,              setTick]              = useState(0);
   const [enableMonitoring,  setEnableMonitoring]  = useState(false);
-  const [activeCheck,       setActiveCheck]       = useState(null); // check detail modal
-  const navigate                                  = useNavigate();
+  const [activeCheck,       setActiveCheck]       = useState(CHECKS[0]); // check shown in the detail panel
   const pollRef                                   = useRef(null);
-
-  const groups = ['Website Checks', 'Public Domain Checks', 'Additional Checks'];
 
   useEffect(() => {
     if (!loading) return;
@@ -38,13 +58,13 @@ export default function NewCheckPage() {
   useEffect(() => () => { if (pollRef.current) clearInterval(pollRef.current); }, []);
 
   async function runCheck() {
-    const q = url.trim();
+    const q = domainOf(url);
     if (!q || loading) return;
     setLoading(true); setResult(null); setError(''); setCaseId(null);
 
     try {
       // Submit to backend
-      const submitRes = await checksAPI.submit(q, enableMonitoring);
+      const submitRes = await checksAPI.submit(`https://${q}`, enableMonitoring);
       const { caseId } = submitRes.data;
       setCaseId(caseId);
 
@@ -86,356 +106,242 @@ export default function NewCheckPage() {
     if (caseId) window.open(casesAPI.pdfUrl(caseId), '_blank');
   }
 
-  const passes      = result?Object.values(result.checks||{}).filter(c=>c.status==='PASS').length:0;
-  const cautions    = result?Object.values(result.checks||{}).filter(c=>c.status==='CAUTION').length:0;
-  const fails       = result?Object.values(result.checks||{}).filter(c=>['FAIL','CRITICAL'].includes(c.status)).length:0;
-  const resultGroups = ['Website Checks','Public Domain Checks','Additional Checks'];
+  const automatedCount = CHECKS.filter(isAutomated).length;
+  const all         = Object.values(result?.checks || {});
+  const passes      = all.filter(c => c.status === 'PASS').length;
+  const cautions    = all.filter(c => c.status === 'CAUTION').length;
+  const fails       = all.filter(c => ['FAIL', 'CRITICAL'].includes(c.status)).length;
   // Results store the verdict as suggested_disposition; older ones used recommendation.
   const disposition = result?.suggested_disposition || result?.recommendation;
 
   return (
-    <div style={{color:THEME.charcoal,display:'flex',flexDirection:'column'}}>
+    <PageContainer style={{ paddingTop: 40, paddingBottom: 56 }}>
       <style>{`
-        *{box-sizing:border-box}
-        input::placeholder{color:${THEME.slateText}} input:focus{outline:none}
-        @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-        @media (prefers-reduced-motion: reduce){.fade-in{animation:none!important}}
         @keyframes shimmer{0%{background-position:-400px 0}100%{background-position:400px 0}}
-        .fade-in{animation:fadeUp .2s ease-out both}
-        .skel{background:linear-gradient(90deg,${THEME.border} 25%,#E8ECEE 50%,${THEME.border} 75%);background-size:400px 100%;animation:shimmer 1.4s ease infinite;border-radius:4px}
-        .run-btn:hover:not([disabled]){background:${THEME.mint}!important;box-shadow:0 4px 20px rgba(0,168,150,.35)!important}
-        .run-btn:disabled{opacity:.5;cursor:not-allowed}
-        .check-row:hover{background:#EAF5F7!important}
-        .export-btn:hover{background:${THEME.teal}!important;color:#fff!important}
-        .quick-url:hover{border-color:rgba(255,255,255,.6)!important;background:rgba(255,255,255,.2)!important}
-        @media (max-width: 640px){
-          .mdd-hero-title{font-size:26px!important}
-          .mdd-search{flex-direction:column;align-items:stretch}
-          .mdd-search-icon{display:none!important}
-          .mdd-search input{padding:14px 16px!important}
-          .mdd-search button{width:100%;min-height:48px}
-        }
-        @media (max-width: 1024px){ .mdd-summary-grid{grid-template-columns:1fr!important} }
-        .kpi-card{transition:box-shadow .2s} .kpi-card:hover{box-shadow:0 4px 20px rgba(2,128,144,.12)}
-        .check-tile:hover{border-color:${THEME.teal}!important;box-shadow:0 4px 16px rgba(2,128,144,.14)!important;transform:translateY(-2px)}
+        .skel{background:linear-gradient(90deg,${BRAND.line} 25%,${BRAND.lineSoft} 50%,${BRAND.line} 75%);background-size:400px 100%;animation:shimmer 1.4s ease infinite;border-radius:4px}
+        .domain-box{display:flex;align-items:center;border:2px solid ${BRAND.blue};border-radius:10px;background:${BRAND.white};min-height:56px;overflow:hidden;box-shadow:0 0 0 4px ${BRAND.tint}}
+        .domain-box input{flex:1;min-width:0;border:0;outline:none;padding:0 12px 0 0;font-family:${BRAND_FONT.mono};font-size:16px;color:${BRAND.ink};background:transparent;min-height:52px}
+        .try-chip{font-family:${BRAND_FONT.mono};font-size:13px;color:${BRAND.blue};background:${BRAND.white};border:1px solid ${BRAND.line};padding:5px 10px;border-radius:999px;cursor:pointer}
+        .try-chip:hover{background:${BRAND.tint}}
+        .mdd-switch{display:inline-flex;align-items:center;gap:10px;font-size:14px;color:${BRAND.body};cursor:pointer;position:relative}
+        .mdd-switch input{position:absolute;opacity:0;width:36px;height:20px;margin:0;cursor:pointer}
+        .mdd-switch .track{width:36px;height:20px;border-radius:999px;background:${BRAND.line};position:relative;display:inline-block;transition:background .15s}
+        .mdd-switch .track::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:${BRAND.white};box-shadow:0 1px 2px rgba(10,31,68,.3);transition:left .15s}
+        .mdd-switch input:checked + .track{background:${BRAND.blue}}
+        .mdd-switch input:checked + .track::after{left:18px}
+        .mdd-switch input:focus-visible + .track{outline:2px solid ${BRAND.blue};outline-offset:2px}
+        .fw-col{display:flex;flex-direction:column;border-right:1px solid ${BRAND.lineSoft}}
+        .fw-col:last-child{border-right:none}
+        .fw-row{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;border:0;border-bottom:1px solid ${BRAND.lineSoft};background:${BRAND.white};padding:0 18px;text-align:left;cursor:pointer;font-size:14px;font-weight:500;color:${BRAND.ink}}
+        .fw-row:hover{background:${BRAND.paper}}
+        .fw-row[aria-pressed="true"]{background:${BRAND.tint};color:${BRAND.blue};font-weight:600}
+        @media (max-width: 1024px){ .fw-cols{grid-template-columns:1fr!important} .fw-col{border-right:none;border-bottom:1px solid ${BRAND.lineSoft}} }
       `}</style>
 
-      {/* Hero / search */}
-      <div style={{background:`linear-gradient(150deg,${THEME.teal} 0%,${THEME.tealText} 100%)`,padding:'44px 0 40px',position:'relative',overflow:'hidden'}}>
-        <div style={{position:'absolute',right:-80,top:-80,width:320,height:320,borderRadius:'50%',background:'rgba(255,255,255,.05)',pointerEvents:'none'}}/>
-        <PageContainer style={{position:'relative',zIndex:1}}>
-          <div style={{fontSize:11,color:'#fff',letterSpacing:'.22em',textTransform:'uppercase',marginBottom:10}}>
-            BFSI Fraud Mitigation · Smart Detection · 360-Degree View
-          </div>
-          <h1 className="mdd-hero-title" style={{fontSize:36,fontWeight:700,color:'#fff',margin:'0 0 12px',lineHeight:1.15}}>
-            Merchant Due Diligence
-          </h1>
-          <p style={{margin:'0 0 28px',fontSize:15,color:'#fff',lineHeight:1.65,maxWidth:520}}>
-            Risk-based decisions for Visa/Mastercard onboarding. AI-powered compliance check — just a domain name.
-          </p>
-          <div className="mdd-search" style={{display:'flex',background:THEME.white,borderRadius:10,boxShadow:'0 8px 40px rgba(0,0,0,.2)',overflow:'hidden',maxWidth:700}}>
-            <div className="mdd-search-icon" style={{padding:'0 18px',display:'flex',alignItems:'center',color:THEME.mist}}>
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-            </div>
-            <input value={url} onChange={e=>setUrl(e.target.value)} onKeyDown={e=>e.key==='Enter'&&runCheck()}
-              placeholder="https://merchant-website.com"
-              style={{flex:1,background:'transparent',border:'none',color:THEME.charcoal,fontSize:14,padding:'18px 0'}}/>
-            <button className="run-btn" onClick={runCheck} disabled={loading}
-              style={{padding:'0 32px',background:loading?THEME.mist:THEME.teal,color:'#fff',border:'none',cursor:'pointer',fontSize:11,fontWeight:700,letterSpacing:'.12em',textTransform:'uppercase',transition:'all .2s',minWidth:160}}>
-              {loading?'Scanning…':'Run Check →'}
-            </button>
-          </div>
-          {/* Monitoring toggle */}
-          <div style={{marginTop:14,display:'flex',alignItems:'center',gap:14,flexWrap:'wrap'}}>
-            <button
-              onClick={() => setEnableMonitoring(v => !v)}
-              style={{
-                display:'flex', alignItems:'center', gap:8, maxWidth:'100%', textAlign:'left',
-                padding:'6px 14px',
-                background: enableMonitoring ? 'rgba(255,255,255,.22)' : 'rgba(255,255,255,.08)',
-                border: enableMonitoring ? '1.5px solid rgba(255,255,255,.7)' : '1.5px solid rgba(255,255,255,.25)',
-                borderRadius:6, cursor:'pointer', transition:'all .2s',
-              }}
-            >
-              {/* toggle pill */}
-              <div style={{
-                width:32, height:17, borderRadius:9,
-                background: enableMonitoring ? '#00FFC8' : 'rgba(255,255,255,.25)',
-                position:'relative', transition:'background .2s', flexShrink:0,
-              }}>
-                <div style={{
-                  position:'absolute', top:2,
-                  left: enableMonitoring ? 17 : 2,
-                  width:13, height:13, borderRadius:'50%',
-                  background:'#fff', transition:'left .2s',
-                  boxShadow:'0 1px 3px rgba(0,0,0,.3)',
-                }}/>
-              </div>
-              <span style={{
-                fontSize:12, fontWeight:700,
-                letterSpacing:'.08em', textTransform:'uppercase',
-                color: '#fff', // state is shown by the switch; dimming the label dropped it to 2.8:1
-                transition:'color .2s',
-              }}>
-                Enable Cache for Ongoing Monitoring
-              </span>
-            </button>
+      {/* Form card and what you get back */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'stretch', marginBottom: 40 }}>
+        <Card padding={36} style={{ flex: '999 1 560px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 22 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <h1 style={{ fontFamily: BRAND_FONT.heading, fontSize: 34, fontWeight: 600, color: BRAND.ink, lineHeight: 1.2 }}>New check</h1>
+            <p style={{ fontSize: 15, color: BRAND.muted, lineHeight: 1.6, maxWidth: 560 }}>
+              Enter a merchant's website. MDD reads it and returns a risk level, a recommendation and a report.
+            </p>
           </div>
 
-          {/* Quick URLs */}
-          <div style={{marginTop:10,display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
-            <span style={{fontSize:12,color:'#fff',letterSpacing:'.08em'}}>TRY:</span>
-            {['dailyobjects.com','flipkart.com','razorpay.com'].map(d=>(
-              <button key={d} className="quick-url" onClick={()=>setUrl('https://'+d)}
-                style={{padding:'4px 12px',background:'rgba(255,255,255,.12)',border:'1px solid rgba(255,255,255,.2)',borderRadius:4,fontSize:12,color:'#fff',cursor:'pointer',transition:'all .2s'}}>
-                {d}
-              </button>
-            ))}
+          <form onSubmit={e => { e.preventDefault(); runCheck(); }} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <label htmlFor="check-domain" style={{ fontSize: 13, fontWeight: 500, color: BRAND.ink }}>Merchant website</label>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+              <div className="domain-box" style={{ flex: '1 1 360px' }}>
+                <span aria-hidden="true" style={{ fontFamily: BRAND_FONT.mono, fontSize: 15, color: BRAND.muted, padding: '0 4px 0 16px' }}>https://</span>
+                <input id="check-domain" value={url} onChange={e => setUrl(e.target.value.replace(/^\s*https?:\/\//i, ''))} placeholder="merchant-website.com"
+                  autoComplete="off" spellCheck={false} />
+              </div>
+              <Button type="submit" disabled={loading} style={{ minHeight: 56, padding: '0 30px', borderRadius: 10, fontSize: 16 }}>
+                {loading ? 'Scanning…' : 'Run check'}
+              </Button>
+            </div>
+          </form>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 14, paddingTop: 18, borderTop: `1px solid ${BRAND.lineSoft}` }}>
+            <label className="mdd-switch">
+              <input type="checkbox" role="switch" checked={enableMonitoring} onChange={e => setEnableMonitoring(e.target.checked)} />
+              <span className="track" aria-hidden="true" />
+              Keep monitoring this merchant
+            </label>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, fontSize: 13, color: BRAND.muted }}>
+              Try:
+              {EXAMPLES.map(d => <button key={d} type="button" className="try-chip" onClick={() => setUrl(d)}>{d}</button>)}
+            </div>
           </div>
-        </PageContainer>
+        </Card>
+
+        <aside style={{ flex: '1 1 300px', minWidth: 0, background: BRAND.ink, color: BRAND.onInk, borderRadius: 14, padding: 32, display: 'flex', flexDirection: 'column', gap: 20 }}>
+          <span style={{ fontSize: 12, fontWeight: 600, letterSpacing: '.12em', textTransform: 'uppercase', color: BRAND.onInkLabel }}>What you get back · about 30 seconds</span>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div style={{ display: 'flex', gap: 14 }}>
+              <span style={{ fontFamily: BRAND_FONT.mono, fontSize: 13, color: BRAND.onInkLabel, paddingTop: 2 }}>01</span>
+              <span style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <b style={{ fontSize: 15, fontWeight: 600 }}>A risk level</b>
+                <span style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                  {[['Low', RISK.low], ['Medium', RISK.medium], ['High', RISK.high], ['Critical', RISK.critical]].map(([l, r]) => (
+                    <span key={l} style={{ fontSize: 11, fontWeight: 600, padding: '2px 7px', borderRadius: 4, background: r.bg, color: r.text }}>{l}</span>
+                  ))}
+                </span>
+              </span>
+            </div>
+            <div style={{ display: 'flex', gap: 14 }}>
+              <span style={{ fontFamily: BRAND_FONT.mono, fontSize: 13, color: BRAND.onInkLabel, paddingTop: 2 }}>02</span>
+              <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <b style={{ fontSize: 15, fontWeight: 600 }}>A recommendation</b>
+                <span style={{ fontSize: 13, color: BRAND.onInkMuted }}>Approve, approve with conditions or decline</span>
+              </span>
+            </div>
+            <div style={{ display: 'flex', gap: 14 }}>
+              <span style={{ fontFamily: BRAND_FONT.mono, fontSize: 13, color: BRAND.onInkLabel, paddingTop: 2 }}>03</span>
+              <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <b style={{ fontSize: 15, fontWeight: 600 }}>A report to file</b>
+                <span style={{ fontSize: 13, color: BRAND.onInkMuted }}>Key signals, every check's finding and a printable PDF</span>
+              </span>
+            </div>
+          </div>
+          <span style={{ marginTop: 'auto', fontSize: 13, lineHeight: 1.5, color: BRAND.onInkSoft, borderTop: `1px solid ${BRAND.inkChip}`, paddingTop: 16 }}>
+            A manager records the final decision. Every step is kept in the audit trail.
+          </span>
+        </aside>
       </div>
 
-      {/* Body */}
-      <PageContainer style={{flex:1,paddingTop:32,paddingBottom:56}}>
+      {error && <Notice tone="fail" style={{ marginBottom: 20 }}>{error}</Notice>}
 
-        {error && (
-          <div style={{background:THEME.redBg,border:'1.5px solid #EBA9A7',borderRadius:8,padding:'12px 16px',marginBottom:20,display:'flex',alignItems:'center',gap:10}}>
-            <span style={{color:THEME.redText,fontWeight:700,fontSize:16}}>✕</span>
-            <span style={{fontSize:14,color:THEME.redText}}>{error}</span>
+      {loading && (
+        <div role="status">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
+            <div style={{ display: 'flex', gap: 5 }}>{[0, 1, 2].map(i => <div key={i} className="skel" style={{ width: 9, height: 9, borderRadius: '50%', animationDelay: `${i * .2}s` }} />)}</div>
+            <span style={{ fontSize: 14, color: BRAND.blue, fontWeight: 600 }}>{SCAN_MSGS[tick % SCAN_MSGS.length]}</span>
           </div>
-        )}
-
-        {/* Scanning skeleton */}
-        {loading && (
-          <div>
-            <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:24}}>
-              <div style={{display:'flex',gap:5}}>{[0,1,2].map(i=><div key={i} className="skel" style={{width:9,height:9,borderRadius:'50%',animationDelay:`${i*.2}s`}}/>)}</div>
-              <span style={{fontSize:14,color:THEME.tealText,fontWeight:600,letterSpacing:'.06em'}}>{SCAN_MSGS[tick%SCAN_MSGS.length]}</span>
-            </div>
-            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:12,marginBottom:16}}>
-              {[0,1,2].map(i=>(
-                <div key={i} style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderRadius:8,padding:'16px 18px'}}>
-                  <div className="skel" style={{height:9,width:'50%',marginBottom:14}}/><div className="skel" style={{height:22,width:'70%',marginBottom:8}}/><div className="skel" style={{height:10,width:'40%'}}/>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Empty state — check tiles */}
-        {!result&&!loading&&(
-          <div className="fade-in">
-            <div style={{display:'flex',alignItems:'baseline',justifyContent:'space-between',marginBottom:6,flexWrap:'wrap',gap:8}}>
-              <h2 style={{fontSize:20,fontWeight:700,color:THEME.tealText,margin:0}}>16-Point Compliance Framework</h2>
-            </div>
-            <p style={{fontSize:14,color:THEME.slateText,lineHeight:1.6,marginBottom:22,maxWidth:600}}>
-              Click any check to learn what MDD looks for. Every merchant URL runs all 16 parameters simultaneously.
-            </p>
-
-            {groups.map(group => {
-              const meta   = GROUP_META[group];
-              const checks = CHECKS.filter(c => c.group === group);
-              return (
-                <div key={group} style={{marginBottom:20}}>
-                  {/* Group header */}
-                  <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:10}}>
-                    <div style={{width:8,height:8,borderRadius:'50%',background:meta.color,flexShrink:0}}/>
-                    <span style={{fontSize:11,fontWeight:700,color:textColor(meta.color),letterSpacing:'.14em',textTransform:'uppercase'}}>{meta.label}</span>
-                    <div style={{flex:1,height:1,background:THEME.border}}/>
-                    <span style={{fontSize:12,color:THEME.slateText}}>{meta.count} checks</span>
-                  </div>
-
-                  {/* Check tiles */}
-                  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(240px,1fr))',gap:12}}>
-                    {checks.map(ch => (
-                      <button
-                        key={ch.id}
-                        className="check-tile"
-                        onClick={() => setActiveCheck(ch)}
-                        style={{
-                          background:THEME.white, border:`1.5px solid ${THEME.border}`,
-                          borderRadius:8, padding:'14px 14px 28px',
-                          textAlign:'left', cursor:'pointer',
-                          transition:'all .18s', position:'relative',
-                          borderTop:`3px solid ${meta.color}`,
-                        }}
-                      >
-                        <div style={{fontSize:11,color:textColor(meta.color),fontWeight:700,letterSpacing:'.12em',textTransform:'uppercase',marginBottom:5}}>
-                          {ch.groupCode}
-                        </div>
-                        <div style={{fontSize:14,fontWeight:700,color:THEME.charcoal,marginBottom:6,lineHeight:1.3,minHeight:36}}>
-                          {ch.label}
-                        </div>
-                        <div style={{fontSize:12,color:THEME.slateText,lineHeight:1.5,display:'-webkit-box',WebkitLineClamp:3,WebkitBoxOrient:'vertical',overflow:'hidden'}}>
-                          {ch.shortDesc}
-                        </div>
-                        <div style={{position:'absolute',bottom:9,right:11,fontSize:12,color:textColor(meta.color)}}>↗</div>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Check detail modal */}
-        {activeCheck && (
-          <div
-            onClick={() => setActiveCheck(null)}
-            style={{
-              position:'fixed',inset:0,background:'rgba(36,54,63,.55)',
-              display:'flex',alignItems:'center',justifyContent:'center',
-              zIndex:1000,padding:24,backdropFilter:'blur(3px)',
-            }}
-          >
-            <div
-              onClick={e => e.stopPropagation()}
-              className="fade-in"
-              style={{
-                background:THEME.white,borderRadius:12,maxWidth:560,width:'100%',
-                boxShadow:'0 24px 64px rgba(0,0,0,.25)',overflow:'hidden',
-              }}
-            >
-              {/* Modal header */}
-              <div style={{background:`linear-gradient(135deg,${textColor(GROUP_META[activeCheck.group].color)},${THEME.tealText})`,padding:'22px 24px 18px'}}>
-                <div style={{fontSize:11,color:'#fff',fontWeight:700,letterSpacing:'.18em',textTransform:'uppercase',marginBottom:6}}>
-                  {GROUP_META[activeCheck.group].label} · {activeCheck.groupCode}
-                </div>
-                <div style={{fontSize:20,fontWeight:700,color:'#fff',lineHeight:1.2}}>
-                  {activeCheck.label}
-                </div>
-                <div style={{fontSize:12,color:'#fff',marginTop:6}}>{activeCheck.shortDesc}</div>
-              </div>
-
-              {/* Modal body */}
-              <div style={{padding:'22px 24px'}}>
-                <div style={{fontSize:11,color:THEME.tealText,fontWeight:700,letterSpacing:'.14em',textTransform:'uppercase',marginBottom:10}}>
-                  What we look for
-                </div>
-                <p style={{fontSize:14,color:THEME.charcoal,lineHeight:1.85,margin:0}}>
-                  {activeCheck.detail}
-                </p>
-              </div>
-
-              {/* Modal footer */}
-              <div style={{padding:'12px 24px 18px',display:'flex',justifyContent:'flex-end',borderTop:`1px solid ${THEME.border}`}}>
-                <button
-                  onClick={() => setActiveCheck(null)}
-                  style={{
-                    padding:'8px 22px',background:THEME.teal,color:'#fff',border:'none',
-                    borderRadius:6,cursor:'pointer',fontSize:12,
-                    fontWeight:700,letterSpacing:'.1em',textTransform:'uppercase',
-                  }}
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Results */}
-        {result&&!loading&&(
-          <div className="fade-in">
-            <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',marginBottom:18}}>
-              <div>
-                <div style={{fontSize:11,color:THEME.slateText,letterSpacing:'.16em',textTransform:'uppercase',marginBottom:4}}>Merchant Under Review</div>
-                <h2 style={{fontSize:26,fontWeight:700,color:THEME.tealText,margin:0,lineHeight:1}}>{result.merchantName}</h2>
-                <div style={{fontSize:12,color:THEME.slateText,marginTop:4}}>{result.domain}</div>
-              </div>
-              <button className="export-btn" onClick={exportPDF}
-                style={{display:'flex',alignItems:'center',gap:7,padding:'10px 20px',background:THEME.white,border:`1.5px solid ${THEME.teal}`,borderRadius:6,color:THEME.tealText,cursor:'pointer',fontSize:11,fontWeight:700,letterSpacing:'.1em',textTransform:'uppercase',transition:'all .2s'}}>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                Export PDF
-              </button>
-            </div>
-
-            {/* KPI cards */}
-            <ResultKpis result={result} disposition={disposition} />
-
-            {/* Check score band */}
-            <div style={{display:'flex',gap:10,marginBottom:14}}>
-              {[{n:passes,l:'Pass',c:THEME.green,bg:THEME.greenBg},{n:cautions,l:'Caution',c:THEME.amber,bg:THEME.amberBg},{n:fails,l:'Fail / Critical',c:THEME.red,bg:THEME.redBg}].map((s,i)=>(
-                <div key={i} style={{flex:Math.max(s.n,.4),background:s.bg,border:`1.5px solid ${s.c}40`,borderRadius:8,padding:'10px 16px',display:'flex',alignItems:'center',gap:12}}>
-                  <span style={{fontSize:26,fontWeight:700,color:s.c,lineHeight:1}}>{s.n}</span>
-                  <span style={{fontSize:12,color:s.c,letterSpacing:'.1em',fontWeight:700}}>{s.l.toUpperCase()}</span>
-                </div>
-              ))}
-            </div>
-
-            {/* Summary + Flags */}
-            <div className="mdd-summary-grid" style={{display:'grid',gridTemplateColumns:'1fr 300px',gap:12,marginBottom:14}}>
-              <Card accent={THEME.teal} accentSide="left" padding="18px 22px">
-                <SectionHeading>Executive Summary</SectionHeading>
-                <p style={{margin:0,fontSize:14,color:THEME.charcoal,lineHeight:1.85}}>{result.summary}</p>
+          <div className="mdd-kpi-grid">
+            {[0, 1, 2].map(i => (
+              <Card key={i} padding="16px 18px">
+                <div className="skel" style={{ height: 10, width: '50%', marginBottom: 14 }} /><div className="skel" style={{ height: 22, width: '70%' }} />
               </Card>
-              <div style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderRadius:8,padding:'18px 20px'}}>
-                <SectionHeading>Key Signals</SectionHeading>
-                {(result.keyFlags||[]).map((f,i)=>(
-                  <KeyFlagItem key={i} flag={f} style={{marginBottom:8,padding:'7px 10px'}} />
-                ))}
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* The framework, until a check is running or has a result */}
+      {!result && !loading && (
+        <section style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 20 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <h2 style={{ fontFamily: BRAND_FONT.heading, fontSize: 22, fontWeight: 600, color: BRAND.ink }}>The 16-point framework</h2>
+              <p style={{ fontSize: 14, lineHeight: 1.6, color: BRAND.muted, maxWidth: 620 }}>
+                Checks without a connected data source are reported as not assessed, never guessed. Select a check to see what MDD looks for.
+              </p>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 280 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+                <b style={{ color: BRAND.ink, fontWeight: 600 }}>{automatedCount} of {CHECKS.length} automated</b>
+                <span style={{ color: BRAND.muted }}>{CHECKS.length - automatedCount} not assessed yet</span>
+              </div>
+              <div aria-hidden="true" style={{ display: 'grid', gridTemplateColumns: `repeat(${CHECKS.length}, minmax(0, 1fr))`, gap: 3 }}>
+                {CHECKS.map((c, i) => <span key={c.id} style={{ height: 8, borderRadius: 2, background: i < automatedCount ? BRAND.blue : BRAND.line }} />)}
               </div>
             </div>
+          </div>
 
-            {/* Check Matrix */}
-            {resultGroups.map(group=>(
-              <div key={group} style={{marginBottom:14}}>
-                <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:10}}>
-                  <div style={{width:32,height:32,borderRadius:'50%',background:THEME.teal,display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}>
-                    {group==='Website Checks'
-                      ?<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
-                      :<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-                    }
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'flex-start' }}>
+            <Card padding={0} className="fw-cols" style={{ flex: '999 1 640px', minWidth: 0, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', overflow: 'hidden' }}>
+              {GROUPS.map(group => {
+                const checks = CHECKS.filter(c => c.group === group);
+                return (
+                  <div key={group} className="fw-col">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '16px 18px 12px', borderBottom: `1px solid ${BRAND.lineSoft}`, background: BRAND.paper }}>
+                      <h3 style={{ fontFamily: BRAND_FONT.body, fontSize: 12, fontWeight: 600, letterSpacing: '.1em', textTransform: 'uppercase', color: BRAND.ink }}>{GROUP_META[group].label}</h3>
+                      <span style={{ fontSize: 12, color: BRAND.muted }}>{checks.length} checks</span>
+                    </div>
+                    {checks.map(ch => {
+                      const on = isAutomated(ch);
+                      return (
+                        <button key={ch.id} className="fw-row" aria-pressed={activeCheck?.id === ch.id} onClick={() => setActiveCheck(ch)}>
+                          <span style={{ fontFamily: BRAND_FONT.mono, fontSize: 12, color: BRAND.muted, width: 26, flex: 'none' }}>{ch.groupCode}</span>
+                          <span style={{ flex: 1, lineHeight: 1.3 }}>{ch.label}</span>
+                          <span role="img" aria-label={on ? 'Automated' : 'Not assessed yet'} style={{
+                            flex: 'none', width: 10, height: 10, borderRadius: '50%', boxSizing: 'border-box',
+                            background: on ? BRAND.blue : 'transparent', border: `2px solid ${on ? BRAND.blue : '#AFC4E6'}`,
+                          }} />
+                        </button>
+                      );
+                    })}
                   </div>
-                  <div>
-                    <div style={{fontSize:15,fontWeight:700,color:THEME.tealText}}>{group}</div>
-                    <div style={{fontSize:12,color:THEME.slateText}}>{CHECKS.filter(c=>c.group===group).length} parameters evaluated</div>
-                  </div>
-                  <div style={{flex:1,height:1,background:THEME.border,marginLeft:8}}/>
-                </div>
-                <div style={{background:THEME.white,border:`1px solid ${THEME.border}`,borderRadius:10,overflow:'hidden'}}>
-                  <div className="mdd-check-head" style={{display:'grid',gridTemplateColumns:'210px 176px 1fr',background:THEME.teal}}>
-                    {['Check Parameter','Status','Finding'].map(h=>(
-                      <div key={h} style={{padding:'10px 14px',fontSize:11,color:'#fff',fontWeight:700,letterSpacing:'.14em',textTransform:'uppercase'}}>{h}</div>
-                    ))}
-                  </div>
-                  {CHECKS.filter(c=>c.group===group).map((ch,idx,arr)=>{
-                    const c=(result.checks||{})[ch.id]||{status:'INFO',finding:'—'};
-                    return (
-                      <div key={ch.id} className="check-row" style={{display:'grid',gridTemplateColumns:'210px 176px 1fr',borderBottom:idx<arr.length-1?`1px solid ${THEME.border}`:'none',background:idx%2===0?THEME.white:THEME.cream,transition:'background .15s'}}>
-                        <div style={{padding:'12px 14px',fontSize:14,fontWeight:600,color:THEME.charcoal,borderRight:`1px solid ${THEME.border}`,display:'flex',alignItems:'center'}}>{ch.label}</div>
-                        <div style={{padding:'12px 14px',borderRight:`1px solid ${THEME.border}`,display:'flex',alignItems:'center'}}>
-                          <StatusBadge check={c} />
-                        </div>
-                        <div style={{padding:'12px 14px',fontSize:14,color:THEME.charcoal,lineHeight:1.65,display:'flex',alignItems:'center'}}>{c.finding}</div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
+                );
+              })}
+            </Card>
 
-            {/* Conditions */}
-            {(result.conditions||[]).length>0&&(
-              <div style={{background:THEME.amberBg,border:'1.5px solid #F7CC7A',borderRadius:10,padding:'18px 22px',marginBottom:16}}>
-                <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:12}}>
-                  <div style={{width:32,height:32,borderRadius:'50%',background:THEME.amber,display:'flex',alignItems:'center',justifyContent:'center'}}>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                  </div>
-                  <div style={{fontSize:15,fontWeight:700,color:THEME.amberText}}>Conditions for Onboarding</div>
-                </div>
-                {result.conditions.map((c,i)=>(
-                  <div key={i} style={{display:'flex',gap:10,fontSize:14,color:THEME.charcoal,lineHeight:1.7,marginBottom:8,padding:'8px 12px',background:'rgba(255,255,255,.5)',borderRadius:6}}>
-                    <span style={{fontWeight:700,color:THEME.amberText,flexShrink:0}}>{i+1}.</span>
-                    <span>{c}</span>
-                  </div>
-                ))}
+            <Card as="aside" padding={24} style={{ flex: '1 1 300px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontFamily: BRAND_FONT.mono, fontSize: 13, color: BRAND.blue }}>{activeCheck.groupCode} · {GROUP_META[activeCheck.group].label}</span>
+                <StateTag automated={isAutomated(activeCheck)} />
               </div>
+              <h3 style={{ fontSize: 20, color: BRAND.ink }}>{activeCheck.label}</h3>
+              <p style={{ fontSize: 14, lineHeight: 1.65 }}>{activeCheck.shortDesc}</p>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 14, borderTop: `1px solid ${BRAND.lineSoft}` }}>
+                <span style={{ fontSize: 12, fontWeight: 600, letterSpacing: '.12em', textTransform: 'uppercase', color: BRAND.muted }}>What MDD looks for</span>
+                <span style={{ fontSize: 13, lineHeight: 1.7, color: BRAND.body }}>{activeCheck.detail}</span>
+              </div>
+            </Card>
+          </div>
+
+          <div style={{ display: 'flex', gap: 20, fontSize: 13, color: BRAND.muted }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: '50%', background: BRAND.blue }} />Automated</span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: '50%', boxSizing: 'border-box', border: '2px solid #AFC4E6' }} />Not assessed yet</span>
+          </div>
+        </section>
+      )}
+
+      {/* Results: the same components as Case detail */}
+      {result && !loading && (
+        <div>
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', marginBottom: 20 }}>
+            <div>
+              <h2 style={{ fontFamily: BRAND_FONT.heading, fontSize: 28, color: BRAND.ink, lineHeight: 1.2 }}>{result.merchantName}</h2>
+              <div style={{ fontFamily: BRAND_FONT.mono, fontSize: 13, color: BRAND.muted, marginTop: 4 }}>{result.domain}</div>
+            </div>
+            <Button variant="secondary" onClick={exportPDF}>Download report</Button>
+          </div>
+
+          <ResultKpis result={result} disposition={disposition} />
+          <div style={{ fontSize: 13, color: BRAND.muted, marginBottom: 16 }}>
+            {passes} pass · {cautions} caution · {fails} fail or critical
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <Card padding="18px 20px">
+              <SectionHeading>Executive summary</SectionHeading>
+              <p style={{ fontSize: 14, color: BRAND.body, lineHeight: 1.7 }}>{result.summary}</p>
+            </Card>
+
+            {(result.keyFlags || []).length > 0 && (
+              <Card padding="18px 20px">
+                <SectionHeading>Key signals</SectionHeading>
+                <div className="mdd-two-col" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
+                  {result.keyFlags.map((f, i) => <KeyFlagItem key={i} flag={f} />)}
+                </div>
+              </Card>
+            )}
+
+            {GROUPS.map(group => <CheckGroupTable key={group} group={group} checks={result.checks} />)}
+
+            {(result.conditions || []).length > 0 && (
+              <Card padding="18px 20px" style={{ background: CHECK_STATUS.CAUTION.bg, borderColor: CHECK_STATUS.CAUTION.border }}>
+                <SectionHeading>Conditions for onboarding</SectionHeading>
+                <ol style={{ paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 8, fontSize: 14, color: BRAND.body, lineHeight: 1.6 }}>
+                  {result.conditions.map((c, i) => <li key={i}>{c}</li>)}
+                </ol>
+              </Card>
             )}
           </div>
-        )}
-      </PageContainer>
-    </div>
+        </div>
+      )}
+    </PageContainer>
   );
 }

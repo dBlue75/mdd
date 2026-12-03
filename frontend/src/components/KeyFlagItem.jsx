@@ -1,13 +1,13 @@
 import React from 'react';
-import { THEME } from '../constants/checks';
+import { CHECK_STATUS, BRAND } from '../constants/theme';
 
-// One key signal. The icon comes from the tone the assessor stated for the flag
-// (positive / negative / neutral); nothing here guesses from the wording.
-// Results stored before tones existed hold plain strings, which show as neutral.
+// One key signal: a row tinted in the status colour, with the status word in bold on the left.
+// The tone is the one the assessor stated for the flag (positive / negative / neutral); nothing
+// here guesses from the wording. Results stored before tones existed hold plain strings (neutral).
 const TONE = {
-  positive: { icon: '✓', color: THEME.greenText },
-  negative: { icon: '✕', color: THEME.redText },
-  neutral:  { icon: '·', color: THEME.slateText },
+  positive: { word: 'Pass', s: CHECK_STATUS.PASS },
+  negative: { word: 'Fail', s: CHECK_STATUS.FAIL },
+  neutral:  { word: 'Note', s: CHECK_STATUS.NOT_ASSESSED },
 };
 
 export function normalizeFlag(flag) {
@@ -22,9 +22,9 @@ export default function KeyFlagItem({ flag, style }) {
   if (!text) return null;
   const t = TONE[tone];
   return (
-    <div style={{ display:'flex', gap:10, alignItems:'flex-start', background:THEME.cream, borderRadius:5, ...style }}>
-      <span style={{ fontWeight:900, color:t.color, fontSize:14, lineHeight:1.5, flexShrink:0 }}>{t.icon}</span>
-      <span style={{ fontSize:12, color:THEME.charcoal, lineHeight:1.6 }}>{text}</span>
+    <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', background: t.s.bg, borderRadius: 8, padding: 12, fontSize: 14, lineHeight: 1.5, color: BRAND.body, ...style }}>
+      <b style={{ color: t.s.text, fontSize: 12, minWidth: 64 }}>{t.word}</b>
+      <span>{text}</span>
     </div>
   );
 }
