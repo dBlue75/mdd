@@ -34,7 +34,7 @@ const THREE = 'claude-haiku-5-5,claude-haiku-5-5,claude-haiku-5-5';
 describe('three-voter assessment', () => {
   beforeEach(() => mockCreate.mockReset());
 
-  test('makes one call per voter with the configured model and a sampling temperature', async () => {
+  test('makes one call per voter with the configured model, and sends no temperature', async () => {
     const { analyzeMerchant } = load(THREE);
     mockCreate.mockResolvedValue(okResponse());
 
@@ -43,7 +43,8 @@ describe('three-voter assessment', () => {
     expect(mockCreate).toHaveBeenCalledTimes(3);
     for (const [args] of mockCreate.mock.calls) {
       expect(args.model).toBe('claude-haiku-5-5');
-      expect(args.temperature).toBe(0.7);
+      // Claude 5 models reject the temperature parameter (HTTP 400), so it must not be sent.
+      expect(args).not.toHaveProperty('temperature');
     }
   });
 
@@ -103,14 +104,14 @@ describe('three-voter assessment', () => {
 describe('single-model mode', () => {
   beforeEach(() => mockCreate.mockReset());
 
-  test('one model means one call, temperature 0, and no voting record', async () => {
+  test('one model means one call, no temperature, and no voting record', async () => {
     const { analyzeMerchant } = load('claude-haiku-5-5');
     mockCreate.mockResolvedValue(okResponse());
 
     const r = await analyzeMerchant('https://acme.test', 'content');
 
     expect(mockCreate).toHaveBeenCalledTimes(1);
-    expect(mockCreate.mock.calls[0][0].temperature).toBe(0);
+    expect(mockCreate.mock.calls[0][0]).not.toHaveProperty('temperature');
     expect(r.voting).toBeUndefined();
   });
 
@@ -118,7 +119,9 @@ describe('single-model mode', () => {
     delete process.env.ANTHROPIC_MODELS;
     process.env.ANTHROPIC_MODEL = 'claude-sonnet-5-5';
     jest.resetModules();
+    jest.doMock('dotenv', () => ({ config: () => ({}) })); // ignore any local .env file
     expect(require('../src/config').anthropic.models).toEqual(['claude-sonnet-5-5']);
+    jest.dontMock('dotenv');
     delete process.env.ANTHROPIC_MODEL;
   });
 

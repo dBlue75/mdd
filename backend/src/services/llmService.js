@@ -12,8 +12,8 @@ const { combineVotes } = require('./voting');
 // Domain B (5 checks): Public domain signals & compliance
 // Domain C (3 checks): Additional due-diligence indicators
 //
-// Token budget: system prompt ≈ 600 tokens; JSON output ≈ 800–1,200 tokens.
-// max_tokens=2000 is sufficient for JSON mode; raise to 6000+ for narrative.
+// Token budget: system prompt ≈ 1,000 tokens; JSON output ≈ 5,400–6,000 tokens (measured
+// with claude-haiku-5-5). max_tokens is set above that; see the call below.
 const SYSTEM_PROMPT = `You are a senior merchant compliance analyst for MDD — a BFSI fraud mitigation platform. Perform Visa/Mastercard merchant onboarding due diligence for India.
 
 Respond ONLY with valid JSON matching this exact schema (no markdown, no preamble):
@@ -91,9 +91,9 @@ DOMAIN C — Additional Checks (C.1–C.3):
 - indian_address: Is a verifiable Indian postal address with GST/CIN present and consistent?`;
 
 const MAX_RETRIES = 2;
-// Voters need to differ from each other for a vote to mean anything, so they sample
-// with some randomness. A single model (no voting) stays deterministic at 0.
-const VOTER_TEMPERATURE = 0.7;
+// No temperature is sent: the Claude 5 models reject the parameter ("temperature is
+// deprecated for this model"). Voters therefore differ through the model's own default
+// sampling, which is what makes an independent vote meaningful.
 
 let anthropicClient = null;
 
@@ -127,11 +127,10 @@ ${safeContent}
 
   const models      = config.anthropic.models;
   const voting      = models.length > 1;
-  const temperature = voting ? VOTER_TEMPERATURE : 0;
   const needed      = voting ? Math.floor(models.length / 2) + 1 : 1;
 
   const settled = await Promise.allSettled(
-    models.map(model => runVoter(model, domain, userMessage, temperature))
+    models.map(model => runVoter(model, domain, userMessage))
   );
   const results = settled.filter(r => r.status === 'fulfilled').map(r => r.value);
 
@@ -147,7 +146,7 @@ ${safeContent}
 }
 
 /** One voter: one model, with retries, returning a validated result. */
-async function runVoter(model, domain, userMessage, temperature) {
+async function runVoter(model, domain, userMessage) {
   let lastError;
 
   for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
@@ -156,10 +155,9 @@ async function runVoter(model, domain, userMessage, temperature) {
       const client   = getClient();
       const response = await client.messages.create({
         model,
-        // max_tokens: 2,000 covers the full 16-check JSON output (≈800–1,200 tokens).
-        // Raise to 6,000–8,000 only if a narrative/PDF report mode is added later.
-        max_tokens: 6000,
-        temperature,
+        // Measured with claude-haiku-5-5: the full 16-check JSON runs about 5,400 to 6,000
+        // output tokens, so 6,000 cut some runs off and forced a second paid call.
+        max_tokens: 8000,
         system:     SYSTEM_PROMPT,
         messages:   [{ role: 'user', content: userMessage }],
       });
