@@ -64,3 +64,40 @@ export const RADIUS = { control: 6, card: 10 };
 // Content column and gutters. Gutter is 16 under the mobile breakpoint (see global CSS).
 export const LAYOUT = { contentMaxWidth: 1200, gutter: 32, gutterMobile: 16 };
 export const BREAKPOINTS = { mobile: 640, desktop: 1024 };
+
+// ── Landing page and login brand (from design/landingPage/landingPageSpec.md) ──
+// Built on the dBlue logo (#004AAD). The rest of the app still uses THEME (teal) for now.
+export const BRAND = {
+  blue:      '#004AAD', // logo, primary buttons, links. 8:1 on white, safe for text
+  blueDeep:  '#003A8C', // hover and pressed
+  ink:       '#0A1F44', // hero and footer background, headings
+  sky:       '#4F8DF5', // small accents only, never text on white
+  body:      '#33415C', // body text
+  muted:     '#4A5A78', // secondary text
+  line:      '#D6E0F0', // borders
+  lineSoft:  '#E6EBF3', // rules inside cards
+  paper:     '#F5F7FB', // page background
+  tint:      '#E8F0FB', // chips, highlighted strips, mono snippets
+  white:     '#FFFFFF',
+
+  // On the ink background
+  onInk:      '#FFFFFF',
+  onInkMuted: '#C9D6EE',
+  onInkSoft:  '#AFC4E6',
+  onInkLabel: '#8DB4FF', // eyebrow labels and links on ink
+  inkChip:    '#16305E',
+};
+
+// The risk scale. Always shown with its word, never colour alone.
+export const RISK = {
+  low:      { text: '#17703D', bg: '#EDF7F2' },
+  medium:   { text: '#8A5A0E', bg: '#FEF8EC' },
+  high:     { text: '#A24A07', bg: '#FDF0E6' },
+  critical: { text: '#FFFFFF', bg: '#A33D39' },
+};
+
+export const BRAND_FONT = {
+  heading: '"IBM Plex Sans", "Segoe UI", system-ui, sans-serif',
+  body:    'Inter, "Segoe UI", system-ui, sans-serif',
+  mono:    '"IBM Plex Mono", ui-monospace, Consolas, monospace',
+};
