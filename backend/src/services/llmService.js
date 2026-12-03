@@ -5,14 +5,15 @@ const { jsonrepair } = require('jsonrepair');
 const config       = require('../config');
 const logger       = require('../utils/logger');
 const { validateResult } = require('./resultValidator');
+const { combineVotes } = require('./voting');
 
 // ── System Prompt — 16-Point EDD Framework v1.0 ──────────────────────────────
 // Domain A (8 checks): Website identity & business legitimacy
 // Domain B (5 checks): Public domain signals & compliance
 // Domain C (3 checks): Additional due-diligence indicators
 //
-// Token budget: system prompt ≈ 600 tokens; JSON output ≈ 800–1,200 tokens.
-// max_tokens=2000 is sufficient for JSON mode; raise to 6000+ for narrative.
+// Token budget: system prompt ≈ 1,000 tokens; JSON output ≈ 5,400–6,000 tokens (measured
+// with claude-haiku-5-5). max_tokens is set above that; see the call below.
 const SYSTEM_PROMPT = `You are a senior merchant compliance analyst for MDD — a BFSI fraud mitigation platform. Perform Visa/Mastercard merchant onboarding due diligence for India.
 
 Respond ONLY with valid JSON matching this exact schema (no markdown, no preamble):
@@ -90,6 +91,9 @@ DOMAIN C — Additional Checks (C.1–C.3):
 - indian_address: Is a verifiable Indian postal address with GST/CIN present and consistent?`;
 
 const MAX_RETRIES = 2;
+// No temperature is sent: the Claude 5 models reject the parameter ("temperature is
+// deprecated for this model"). Voters therefore differ through the model's own default
+// sampling, which is what makes an independent vote meaningful.
 
 let anthropicClient = null;
 
@@ -105,7 +109,12 @@ function getClient() {
 
 /**
  * Runs the EDD analysis for a merchant domain.
- * Returns the parsed JSON result.
+ *
+ * With several models configured (ANTHROPIC_MODELS) each one assesses the merchant
+ * independently, in parallel, and the results are combined by majority vote (see
+ * voting.js). A majority of voters must succeed: with three, one may fail and the
+ * other two are combined; if two fail the check fails with the first error. With one
+ * model there is no voting.
  */
 async function analyzeMerchant(domain, scrapedContent) {
   // Neutralise any attempt by the page to close our delimiter early.
@@ -116,6 +125,28 @@ async function analyzeMerchant(domain, scrapedContent) {
 ${safeContent}
 </scraped_data>`;
 
+  const models      = config.anthropic.models;
+  const voting      = models.length > 1;
+  const needed      = voting ? Math.floor(models.length / 2) + 1 : 1;
+
+  const settled = await Promise.allSettled(
+    models.map(model => runVoter(model, domain, userMessage))
+  );
+  const results = settled.filter(r => r.status === 'fulfilled').map(r => r.value);
+
+  if (results.length < needed) {
+    const failure = settled.find(r => r.status === 'rejected');
+    logger.error('Too few voters succeeded', { domain, succeeded: results.length, needed, voters: models.length });
+    throw failure ? failure.reason : new Error('LLM analysis failed');
+  }
+  if (results.length < models.length) {
+    logger.warn('Some voters failed; combining the rest', { domain, succeeded: results.length, voters: models.length });
+  }
+  return combineVotes(results, models);
+}
+
+/** One voter: one model, with retries, returning a validated result. */
+async function runVoter(model, domain, userMessage) {
   let lastError;
 
   for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
@@ -123,11 +154,10 @@ ${safeContent}
       const start    = Date.now();
       const client   = getClient();
       const response = await client.messages.create({
-        model:      config.anthropic.model,
-        // max_tokens: 2,000 covers the full 16-check JSON output (≈800–1,200 tokens).
-        // Raise to 6,000–8,000 only if a narrative/PDF report mode is added later.
-        max_tokens: 6000,
-        temperature: 0,
+        model,
+        // Measured with claude-haiku-5-5: the full 16-check JSON runs about 5,400 to 6,000
+        // output tokens, so 6,000 cut some runs off and forced a second paid call.
+        max_tokens: 8000,
         system:     SYSTEM_PROMPT,
         messages:   [{ role: 'user', content: userMessage }],
       });
@@ -136,6 +166,7 @@ ${safeContent}
       const ms      = Date.now() - start;
       logger.info('LLM analysis complete', {
         domain,
+        model,
         ms,
         inputTokens:  response.usage?.input_tokens,
         outputTokens: response.usage?.output_tokens,

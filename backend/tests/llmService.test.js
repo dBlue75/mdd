@@ -14,6 +14,10 @@ process.env.ANTHROPIC_API_KEY = 'sk-test-00000000000000000000000000000000';
 process.env.JWT_SECRET      = 'test-secret-at-least-32-characters-long!!';
 
 // ── Mock the Anthropic SDK ────────────────────────────────────────────────────
+// These tests are about parsing and prompt safety, so they run a single voter.
+// Voting has its own tests (voting.test.js, llmVoting.test.js).
+process.env.ANTHROPIC_MODELS = 'claude-haiku-5-5';
+
 const mockCreate = jest.fn();
 jest.mock('@anthropic-ai/sdk', () => jest.fn().mockImplementation(() => ({
   messages: { create: (...args) => mockCreate(...args) },

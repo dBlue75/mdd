@@ -12,6 +12,18 @@ function optional(name, fallback) {
   return process.env[name] || fallback;
 }
 
+const DEFAULT_VOTER_MODELS = ['claude-haiku-5-5', 'claude-haiku-5-5', 'claude-haiku-5-5'];
+const MAX_VOTERS = 5; // every voter is a paid call per check
+
+function parseModels(raw) {
+  const list = String(raw || '').split(',').map(s => s.trim()).filter(Boolean);
+  if (list.length === 0) return DEFAULT_VOTER_MODELS;
+  if (list.length > MAX_VOTERS) {
+    throw new Error(`ANTHROPIC_MODELS lists ${list.length} models; the maximum is ${MAX_VOTERS}`);
+  }
+  return list;
+}
+
 const config = {
   env:  optional('NODE_ENV', 'development'),
   port: parseInt(optional('PORT', '5000'), 10),
@@ -31,7 +43,10 @@ const config = {
 
   anthropic: {
     apiKey: required('ANTHROPIC_API_KEY'),
-    model:  optional('ANTHROPIC_MODEL', 'claude-sonnet-4-6'),
+    // One assessment run per entry; the runs are combined by majority vote.
+    // ANTHROPIC_MODELS=a,b,c (three entries = three voters, one entry = no voting).
+    // Falls back to the older single ANTHROPIC_MODEL, then to three Haiku voters.
+    models: parseModels(process.env.ANTHROPIC_MODELS || process.env.ANTHROPIC_MODEL),
   },
 
   jwt: {
