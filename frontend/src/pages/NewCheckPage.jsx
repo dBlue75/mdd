@@ -11,8 +11,8 @@ import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Notice from '../components/ui/Notice';
 import SectionHeading from '../components/ui/SectionHeading';
+import ProgressBar from '../components/ui/ProgressBar';
 
-const SCAN_MSGS = ['Fetching domain signals…', 'Applying BFSI regulatory ruleset…', 'Running compliance matrix…', 'Checking public domain signals…', 'Generating risk assessment…'];
 const EXAMPLES = ['dailyobjects.com', 'flipkart.com', 'razorpay.com'];
 const GROUPS = ['Website Checks', 'Public Domain Checks', 'Additional Checks'];
 
@@ -43,16 +43,11 @@ export default function NewCheckPage() {
   const [result,            setResult]            = useState(null);
   const [caseId,            setCaseId]            = useState(null);
   const [error,             setError]             = useState('');
-  const [tick,              setTick]              = useState(0);
+  const [progress,          setProgress]          = useState(0);
+  const [caseStatus,        setCaseStatus]        = useState('pending');
   const [enableMonitoring,  setEnableMonitoring]  = useState(false);
   const [activeCheck,       setActiveCheck]       = useState(CHECKS[0]); // check shown in the detail panel
   const pollRef                                   = useRef(null);
-
-  useEffect(() => {
-    if (!loading) return;
-    const t = setInterval(() => setTick(v => v+1), 700);
-    return () => clearInterval(t);
-  }, [loading]);
 
   // Cleanup poll on unmount
   useEffect(() => () => { if (pollRef.current) clearInterval(pollRef.current); }, []);
@@ -60,7 +55,7 @@ export default function NewCheckPage() {
   async function runCheck() {
     const q = domainOf(url);
     if (!q || loading) return;
-    setLoading(true); setResult(null); setError(''); setCaseId(null);
+    setLoading(true); setResult(null); setError(''); setCaseId(null); setProgress(0); setCaseStatus('pending');
 
     try {
       // Submit to backend
@@ -71,12 +66,14 @@ export default function NewCheckPage() {
       // Poll for completion
       await new Promise((resolve, reject) => {
         let attempts = 0;
-        const MAX_ATTEMPTS = 60; // 5 min at 5s interval
+        const MAX_ATTEMPTS = 150; // 5 min at 2s interval
         pollRef.current = setInterval(async () => {
           attempts++;
           try {
             const res  = await casesAPI.get(caseId);
             const data = res.data;
+            setProgress(data.progress || 0);
+            setCaseStatus(data.status);
             if (data.status === 'completed') {
               clearInterval(pollRef.current);
               setResult(data.full_result_json);
@@ -92,7 +89,7 @@ export default function NewCheckPage() {
             clearInterval(pollRef.current);
             reject(pollErr);
           }
-        }, 5000);
+        }, 2000);
       });
 
     } catch (err) {
@@ -214,10 +211,10 @@ export default function NewCheckPage() {
 
       {loading && (
         <div role="status">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
-            <div style={{ display: 'flex', gap: 5 }}>{[0, 1, 2].map(i => <div key={i} className="skel" style={{ width: 9, height: 9, borderRadius: '50%', animationDelay: `${i * .2}s` }} />)}</div>
-            <span style={{ fontSize: 14, color: BRAND.blue, fontWeight: 600 }}>{SCAN_MSGS[tick % SCAN_MSGS.length]}</span>
-          </div>
+          <Card padding="18px 20px" style={{ marginBottom: 16 }}>
+            <ProgressBar value={progress} status={caseStatus} />
+            <div style={{ fontSize: 13, color: BRAND.muted, marginTop: 10 }}>A check takes about 30 seconds. You can leave this page; the case will be in Case history.</div>
+          </Card>
           <div className="mdd-kpi-grid">
             {[0, 1, 2].map(i => (
               <Card key={i} padding="16px 18px">

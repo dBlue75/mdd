@@ -13,6 +13,12 @@ const { applyFacts } = require('./resultValidator');
  * @param {object} options
  * @param {boolean} options.enableMonitoring - if true, store raw HTML snapshot for future diffs
  */
+// Progress is cosmetic: a failure to record it must never fail the check.
+async function progress(caseId, pct) {
+  try { await Cases.setProgress(caseId, pct); }
+  catch (err) { logger.warn('Could not record progress', { caseId, error: err.message }); }
+}
+
 async function runEDD(caseId, domain, options = {}) {
   const { enableMonitoring = false } = options;
   logger.info('EDD pipeline started', { caseId, domain, enableMonitoring });
@@ -27,6 +33,7 @@ async function runEDD(caseId, domain, options = {}) {
 
     // ── Step 2: Scrape the merchant website (homepage + sub-pages) ───────────
     logger.info('Scraping merchant website', { caseId, url });
+    await progress(caseId, 10);
     const scraped        = await scraper.scrape(url);
 
     // No homepage content means there is nothing to assess. Fail clearly instead of
@@ -38,6 +45,7 @@ async function runEDD(caseId, domain, options = {}) {
       throw e;
     }
     const scrapedContent = scraper.formatForPrompt(scraped);
+    await progress(caseId, 35);
 
     logger.info('Scrape complete', {
       caseId,
@@ -48,9 +56,13 @@ async function runEDD(caseId, domain, options = {}) {
 
     // ── Step 3: Call Claude for 16-point analysis ────────────────────────────
     logger.info('Calling LLM for compliance analysis', { caseId });
-    const analysed = await llm.analyzeMerchant(url, scrapedContent);
+    // The assessors take 35% to 90% of the bar; each one that finishes moves it on.
+    const analysed = await llm.analyzeMerchant(url, scrapedContent, (done, total) => {
+      progress(caseId, 35 + Math.round((done / total) * 50));
+    });
     // Code-decided facts and "not assessed" checks override the model's output.
     const result = applyFacts(analysed, scraped);
+    await progress(caseId, 92);
 
     // ── Step 4: Persist result (+ HTML snapshot if monitoring enabled) ────────
     const htmlSnapshot = enableMonitoring ? scraped.rawHtml : null;

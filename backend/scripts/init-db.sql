@@ -105,6 +105,8 @@ CREATE INDEX IF NOT EXISTS idx_case_decisions_case_id ON case_decisions(case_id,
 -- How many times the reconciler has re-queued this case; capped so a site that
 -- hangs every time is not retried (and paid for) forever.
 ALTER TABLE cases ADD COLUMN IF NOT EXISTS reconcile_attempts INTEGER NOT NULL DEFAULT 0;
+-- How far a running check has got, 0 to 100, shown as a progress bar.
+ALTER TABLE cases ADD COLUMN IF NOT EXISTS progress SMALLINT NOT NULL DEFAULT 0;
 
 -- ── Annotations (append-only) ─────────────────────────────────────────────────
 -- Review notes added without changing the decision. Kept separate from
