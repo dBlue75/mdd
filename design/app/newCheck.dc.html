@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MDD new check</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#004AAD}a:hover{color:#003A8C}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 1400px; background: #F5F7FB; color: #33415C; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column">
+<dc-import name="AppHeader" active="check" hint-size="100%,64px"></dc-import>
+<main style="flex: 1; width: 100%; max-width: 1200px; margin: 0 auto; box-sizing: border-box; padding: 40px 24px 64px; display: flex; flex-direction: column; gap: 32px">
+
+<section style="background: #FFFFFF; border: 1px solid #D6E0F0; border-radius: 14px; padding: 32px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-family: 'IBM Plex Sans', sans-serif; font-weight: 600; font-size: 32px; color: #0A1F44">New check</h1>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #4A5A78; max-width: 680px">Enter a merchant's website. MDD reads the site and returns a risk level, a recommendation and a report in about 30 seconds.</p>
+</div>
+<form style="display: flex; flex-wrap: wrap; gap: 12px">
+<label for="domain" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Merchant website</label>
+<div style="flex: 1 1 420px; display: flex; align-items: center; border: 1px solid #D6E0F0; border-radius: 8px; background: #FFFFFF; min-height: 52px; overflow: hidden">
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 14px; color: #4A5A78; background: #F5F7FB; align-self: stretch; display: flex; align-items: center; padding: 0 14px; border-right: 1px solid #D6E0F0">https://</span>
+<input id="domain" type="text" placeholder="merchant-website.com" style="flex: 1; border: 0; outline: none; padding: 0 14px; font-family: 'IBM Plex Mono', monospace; font-size: 15px; color: #0A1F44; background: transparent; min-height: 50px">
+</div>
+<button type="button" style="min-height: 52px; padding: 0 28px; border: 0; border-radius: 8px; background: #004AAD; color: #FFFFFF; font-family: Inter, sans-serif; font-size: 15px; font-weight: 600; cursor: pointer">Run check</button>
+</form>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<label style="display: flex; align-items: center; gap: 10px; font-size: 14px; color: #33415C; cursor: pointer">
+<span aria-hidden="true" style="width: 36px; height: 20px; border-radius: 999px; background: #D6E0F0; position: relative; display: inline-block"><span style="position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 2px rgba(10,31,68,.3)"></span></span>
+<input type="checkbox" style="position: absolute; opacity: 0; width: 1px; height: 1px">
+Cache results for ongoing monitoring
+</label>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: #4A5A78">Try:
+<a href="#" style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; text-decoration: none; background: #E8F0FB; padding: 5px 10px; border-radius: 6px">example-store.in</a>
+<a href="#" style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; text-decoration: none; background: #E8F0FB; padding: 5px 10px; border-radius: 6px">sample-travel.co.in</a>
+<a href="#" style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; text-decoration: none; background: #E8F0FB; padding: 5px 10px; border-radius: 6px">demo-pay.in</a>
+</div>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h2 style="margin: 0; font-family: 'IBM Plex Sans', sans-serif; font-weight: 600; font-size: 22px; color: #0A1F44">The 16-point framework</h2>
+<p style="margin: 0; font-size: 14px; line-height: 1.6; color: #4A5A78; max-width: 720px">Every check runs against all 16 points. 10 are automated today; the other 6 are reported as not assessed until their data sources are connected. Select a check to see what MDD looks for.</p>
+</div>
+<div style="display: flex; gap: 8px; font-size: 12px"><span style="background: #E8F0FB; color: #004AAD; padding: 4px 10px; border-radius: 999px; font-weight: 500">Automated</span><span style="background: #EEF1F6; color: #4A5A78; padding: 4px 10px; border-radius: 999px; font-weight: 500">Not assessed yet</span></div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+<div style="background: #FFFFFF; border: 1px solid #D6E0F0; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 10px; border-bottom: 1px solid #E6EBF3"><b style="font-family: 'IBM Plex Sans', sans-serif; font-size: 16px; font-weight: 600; color: #0A1F44">Website</b><span style="font-size: 13px; color: #4A5A78">8 checks</span></div>
+<sc-for list="{{website}}" as="c" hint-placeholder-count="8">
+<button type="button" style="display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: transparent; padding: 10px 4px; border-bottom: 1px solid #E6EBF3; text-align: left; cursor: pointer; font-family: Inter, sans-serif">
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #4A5A78; width: 28px">{{c.id}}</span>
+<span style="flex: 1; font-size: 14px; color: #0A1F44; font-weight: 500">{{c.label}}</span>
+<span style="font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 999px; background: {{c.bg}}; color: {{c.fg}}">{{c.tag}}</span>
+</button>
+</sc-for>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #D6E0F0; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 10px; border-bottom: 1px solid #E6EBF3"><b style="font-family: 'IBM Plex Sans', sans-serif; font-size: 16px; font-weight: 600; color: #0A1F44">Public signals</b><span style="font-size: 13px; color: #4A5A78">5 checks</span></div>
+<sc-for list="{{publicSignals}}" as="c" hint-placeholder-count="5">
+<button type="button" style="display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: transparent; padding: 10px 4px; border-bottom: 1px solid #E6EBF3; text-align: left; cursor: pointer; font-family: Inter, sans-serif">
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #4A5A78; width: 28px">{{c.id}}</span>
+<span style="flex: 1; font-size: 14px; color: #0A1F44; font-weight: 500">{{c.label}}</span>
+<span style="font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 999px; background: {{c.bg}}; color: {{c.fg}}">{{c.tag}}</span>
+</button>
+</sc-for>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #D6E0F0; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 10px; border-bottom: 1px solid #E6EBF3"><b style="font-family: 'IBM Plex Sans', sans-serif; font-size: 16px; font-weight: 600; color: #0A1F44">Additional</b><span style="font-size: 13px; color: #4A5A78">3 checks</span></div>
+<sc-for list="{{additional}}" as="c" hint-placeholder-count="3">
+<button type="button" style="display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: transparent; padding: 10px 4px; border-bottom: 1px solid #E6EBF3; text-align: left; cursor: pointer; font-family: Inter, sans-serif">
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #4A5A78; width: 28px">{{c.id}}</span>
+<span style="flex: 1; font-size: 14px; color: #0A1F44; font-weight: 500">{{c.label}}</span>
+<span style="font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 999px; background: {{c.bg}}; color: {{c.fg}}">{{c.tag}}</span>
+</button>
+</sc-for>
+<div style="margin-top: 16px; background: #F5F7FB; border: 1px solid #E6EBF3; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #4A5A78">Selected · C.3</span>
+<b style="font-family: 'IBM Plex Sans', sans-serif; font-size: 15px; font-weight: 600; color: #0A1F44">Indian address and GST</b>
+<span style="font-size: 13px; line-height: 1.6">Looks for an Indian postal address and a GST number on the site and checks they are consistent. It does not verify them against official registers.</span>
+</div>
+</div>
+</div>
+</section>
+</main>
+<footer style="border-top: 1px solid #D6E0F0; background: #FFFFFF">
+<div style="max-width: 1200px; margin: 0 auto; padding: 18px 24px; display: flex; justify-content: space-between; font-size: 13px; color: #4A5A78"><span>MDD · Merchant Due Diligence</span><span>© 2026</span></div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1400}}'>
+class Component extends DCLogic {
+renderVals() {
+const on = { tag: 'Automated', bg: '#E8F0FB', fg: '#004AAD' };
+const off = { tag: 'Not assessed yet', bg: '#EEF1F6', fg: '#4A5A78' };
+const mk = (id, label, live) => ({ id, label, ...(live ? on : off) });
+return {
+website: [mk('A.1','Redirects',1), mk('A.2','Prohibited content',1), mk('A.3','Business model',1), mk('A.4','Card-category fit (MCC)',1), mk('A.5','Mandatory disclosures',1), mk('A.6','Counterfeit risk',1), mk('A.7','Mixed business lines',1), mk('A.8','Regulatory licences',1)],
+publicSignals: [mk('B.1','Reviews',0), mk('B.2','Web traffic',0), mk('B.3','E-commerce rule compliance',1), mk('B.4','Negative news',0), mk('B.5','Domain and IP identity',0)],
+additional: [mk('C.1','Domain age',0), mk('C.2','Stock-photo storefronts',0), mk('C.3','Indian address and GST',1)]
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MDD app components</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#004AAD}a:hover{color:#003A8C}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1560px; box-sizing: border-box; padding: 56px; background: #F5F7FB; color: #33415C; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: #004AAD">MDD app · design language</span>
+<h1 style="margin: 0; font-family: 'IBM Plex Sans', sans-serif; font-weight: 600; font-size: 40px; color: #0A1F44">Components for every screen</h1>
+<p style="margin: 0; font-size: 16px; line-height: 1.6; max-width: 860px">One set of parts for the landing page, login and the app. Every status is a word first and a colour second. Sentence case everywhere; uppercase only for small table and section labels. No tick or cross glyphs inside badges.</p>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+<section style="background: #FFFFFF; border: 1px solid #D6E0F0; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: 'IBM Plex Sans', sans-serif; font-weight: 600; font-size: 18px; color: #0A1F44">Buttons</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+<button type="button" style="min-height: 44px; padding: 0 22px; border: 0; border-radius: 8px; background: #004AAD; color: #FFFFFF; font-family: Inter, sans-serif; font-size: 15px; font-weight: 600">Run check</button>
+<button type="button" style="min-height: 44px; padding: 0 20px; border: 1px solid #D6E0F0; border-radius: 8px; background: #FFFFFF; color: #0A1F44; font-family: Inter, sans-serif; font-size: 15px; font-weight: 600">Download report</button>
+<a href="#" style="font-size: 15px; font-weight: 500">Request access</a>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<button type="button" style="min-height: 44px; padding: 0 20px; border: 1px solid #EBC0BE; border-radius: 8px; background: #FDF1F1; color: #A33D39; font-family: Inter, sans-serif; font-size: 15px; font-weight: 600">Decline</button>
+<button type="button" disabled style="min-height: 44px; padding: 0 22px; border: 0; border-radius: 8px; background: #D6E0F0; color: #4A5A78; font-family: Inter, sans-serif; font-size: 15px; font-weight: 600">Running…</button>
+</div>
+<span style="font-size: 13px; line-height: 1.5; color: #4A5A78">One filled blue button per view. Hover #003A8C. 44 px minimum height. Labels are verbs in sentence case.</span>
+</section>
+
+<section style="background: #FFFFFF; border: 1px solid #D6E0F0; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: 'IBM Plex Sans', sans-serif; font-weight: 600; font-size: 18px; color: #0A1F44">Fields</h2>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500; color: #0A1F44">Work email<input type="email" placeholder="analyst@yourbank.com" style="min-height: 44px; border: 1px solid #D6E0F0; border-radius: 8px; padding: 0 12px; font-family: Inter, sans-serif; font-size: 15px"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500; color: #0A1F44">Merchant website<input type="text" value="example-store.in" style="min-height: 44px; border: 2px solid #004AAD; border-radius: 8px; padding: 0 11px; font-family: 'IBM Plex Mono', monospace; font-size: 14px; color: #0A1F44"></label>
+<span style="font-size: 13px; line-height: 1.5; color: #4A5A78">Visible label above every field. Focus is a 2 px blue border. Domains and IDs in Plex Mono.</span>
+</section>
+
+<section style="background: #FFFFFF; border: 1px solid #D6E0F0; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: 'IBM Plex Sans', sans-serif; font-weight: 600; font-size: 18px; color: #0A1F44">Case status</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 18px">
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; color: #17703D"><span style="width: 8px; height: 8px; border-radius: 50%; background: #17703D"></span>Completed</span>
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; color: #004AAD"><span style="width: 8px; height: 8px; border-radius: 50%; background: #4F8DF5"></span>Processing</span>
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; color: #4A5A78"><span style="width: 8px; height: 8px; border-radius: 50%; background: #AFC4E6"></span>Pending</span>
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; color: #A33D39"><span style="width: 8px; height: 8px; border-radius: 50%; background: #A33D39"></span>Failed</span>
+</div>
+<span style="font-size: 13px; line-height: 1.5; color: #4A5A78">Process state is a dot and a word, never a box. That keeps it visually apart from risk, which is a chip.</span>
+</section>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+<section style="background: #FFFFFF; border: 1px solid #D6E0F0; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: 'IBM Plex Sans', sans-serif; font-weight: 600; font-size: 18px; color: #0A1F44">Overall risk</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<span style="font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 6px; background: #EDF7F2; color: #17703D; border: 1px solid #BFE3CD">Low</span>
+<span style="font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 6px; background: #FFFFFF; color: #17703D; border: 1px solid #BFE3CD">Medium-low</span>
+<span style="font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 6px; background: #FEF8EC; color: #8A5A0E; border: 1px solid #F3D9A4">Medium</span>
+<span style="font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 6px; background: #FDF0E6; color: #A24A07; border: 1px solid #F2C9A8">High</span>
+<span style="font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 6px; background: #A33D39; color: #FFFFFF; border: 1px solid #A33D39">Critical</span>
+</div>
+<span style="font-size: 13px; line-height: 1.5; color: #4A5A78">High is orange, not red, so Critical stays the only filled red. Medium-low is the outlined form of Low.</span>
+</section>
+
+<section style="background: #FFFFFF; border: 1px solid #D6E0F0; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: 'IBM Plex Sans', sans-serif; font-weight: 600; font-size: 18px; color: #0A1F44">Check result</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<span style="font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 6px; background: #EDF7F2; color: #17703D; border: 1px solid #BFE3CD">Pass</span>
+<span style="font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 6px; background: #FEF8EC; color: #8A5A0E; border: 1px solid #F3D9A4">Caution</span>
+<span style="font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 6px; background: #FDF1F1; color: #A33D39; border: 1px solid #EBC0BE">Fail</span>
+<span style="font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 6px; background: #A33D39; color: #FFFFFF; border: 1px solid #A33D39">Critical fail</span>
+<span style="font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 6px; background: #E8F0FB; color: #004AAD; border: 1px solid #C7D8F3">Info</span>
+<span style="font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 6px; background: #EEF1F6; color: #4A5A78; border: 1px solid #D6E0F0">Not assessed</span>
+</div>
+<span style="font-size: 13px; line-height: 1.5; color: #4A5A78">Same chip shape as risk, smaller. Not assessed is neutral grey: a gap, not a failure.</span>
+</section>
+
+<section style="background: #FFFFFF; border: 1px solid #D6E0F0; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: 'IBM Plex Sans', sans-serif; font-weight: 600; font-size: 18px; color: #0A1F44">Recommendation and decision</h2>
+<div style="display: flex; flex-direction: column; gap: 8px; font-size: 15px; color: #0A1F44">
+<span style="display: flex; align-items: center; gap: 8px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #17703D"></span>Approve</span>
+<span style="display: flex; align-items: center; gap: 8px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #004AAD"></span>Approve with conditions</span>
+<span style="display: flex; align-items: center; gap: 8px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #C28A1E"></span>Escalate</span>
+<span style="display: flex; align-items: center; gap: 8px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #A33D39"></span>Decline</span>
+</div>
+<span style="font-size: 13px; line-height: 1.5; color: #4A5A78">Plain ink text with a dot, written out in full ("with conditions", not "w/"). Not amber text.</span>
+</section>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px">
+<section style="grid-column: span 7; background: #FFFFFF; border: 1px solid #D6E0F0; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column">
+<div style="padding: 20px 24px 12px"><h2 style="margin: 0; font-family: 'IBM Plex Sans', sans-serif; font-weight: 600; font-size: 18px; color: #0A1F44">Table</h2></div>
+<div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1.6fr; background: #F5F7FB; border-top: 1px solid #E6EBF3; border-bottom: 1px solid #E6EBF3">
+<span style="padding: 10px 24px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #4A5A78">Merchant</span><span style="padding: 10px 12px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #4A5A78">Status</span><span style="padding: 10px 12px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #4A5A78">Risk</span><span style="padding: 10px 12px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #4A5A78">Recommendation</span>
+</div>
+<div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1.6fr; align-items: center; border-bottom: 1px solid #E6EBF3">
+<span style="padding: 14px 24px; display: flex; flex-direction: column; gap: 2px"><b style="font-size: 14px; font-weight: 600; color: #0A1F44">Example Store</b><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #4A5A78">example-store.in</span></span>
+<span style="padding: 14px 12px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: #17703D"><span style="width: 8px; height: 8px; border-radius: 50%; background: #17703D"></span>Completed</span>
+<span style="padding: 14px 12px"><span style="font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 6px; background: #FEF8EC; color: #8A5A0E; border: 1px solid #F3D9A4">Medium</span></span>
+<span style="padding: 14px 12px; font-size: 14px; color: #0A1F44">Approve with conditions</span>
+</div>
+<span style="padding: 14px 24px; font-size: 13px; line-height: 1.5; color: #4A5A78">Light header on paper, not a filled bar. Rows separated by 1 px lines, no zebra stripes. Whole row is the link to the case. Wide tables scroll inside their card.</span>
+</section>
+
+<section style="grid-column: span 5; background: #FFFFFF; border: 1px solid #D6E0F0; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-family: 'IBM Plex Sans', sans-serif; font-weight: 600; font-size: 18px; color: #0A1F44">Shell and copy rules</h2>
+<ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.7">
+<li>Header: ink bar, 64 px. Active page is white with a sky underline, not a pill.</li>
+<li>Descriptor is "Merchant Due Diligence" everywhere. Retire "Merchant Intelligence Platform".</li>
+<li>Drop the "Live · India BFSI" badge and the buzzword lines ("360-degree view", "Smart detection", "MDD Trust Score").</li>
+<li>Show the user's role as a small chip beside their name. "Log out" is a text link.</li>
+<li>Footer: one quiet white line, not a coloured band.</li>
+<li>Framework groups lose their colour coding. They are labelled, and each check carries an Automated or Not assessed yet tag.</li>
+<li>Never say all 16 checks run, or that GST or company numbers are verified against registers.</li>
+</ul>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1560}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

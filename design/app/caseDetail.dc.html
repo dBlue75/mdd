@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MDD case detail</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#004AAD}a:hover{color:#003A8C}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 1760px; background: #F5F7FB; color: #33415C; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column">
+<dc-import name="AppHeader" active="cases" hint-size="100%,64px"></dc-import>
+<main style="flex: 1; width: 100%; max-width: 1200px; margin: 0 auto; box-sizing: border-box; padding: 32px 24px 64px; display: flex; flex-direction: column; gap: 24px">
+<a href="CaseHistory.dc.html" style="font-size: 14px; text-decoration: none">← Case history</a>
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-family: 'IBM Plex Sans', sans-serif; font-weight: 600; font-size: 32px; color: #0A1F44">Example Store</h1>
+<div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: center; font-size: 13px; color: #4A5A78"><span style="font-family: 'IBM Plex Mono', monospace; color: #004AAD">example-store.in</span><span>Case MDD-0142</span><span>Submitted by Dev Analyst · 03 Dec 2026, 10:42</span><span style="display: inline-flex; align-items: center; gap: 6px; color: #17703D; font-weight: 500"><span style="width: 8px; height: 8px; border-radius: 50%; background: #17703D"></span>Completed</span></div>
+</div>
+<div style="display: flex; gap: 12px">
+<a href="#" style="background: #FFFFFF; color: #0A1F44; border: 1px solid #D6E0F0; text-decoration: none; padding: 11px 20px; border-radius: 8px; font-weight: 600; font-size: 14px">Download report</a>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+<div style="background: #FFFFFF; border: 1px solid #D6E0F0; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #4A5A78">Overall risk</span><span style="align-self: flex-start; font-family: 'IBM Plex Sans', sans-serif; font-size: 20px; font-weight: 600; padding: 6px 14px; border-radius: 8px; background: #FFFFFF; color: #17703D; border: 1px solid #BFE3CD">Medium-low</span></div>
+<div style="background: #FFFFFF; border: 1px solid #D6E0F0; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #4A5A78">Recommendation</span><span style="font-family: 'IBM Plex Sans', sans-serif; font-size: 22px; font-weight: 600; color: #0A1F44">Approve with conditions</span></div>
+<div style="background: #FFFFFF; border: 1px solid #D6E0F0; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #4A5A78">Recommended MCC</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 22px; font-weight: 500; color: #0A1F44">5732</span><span style="font-size: 13px; color: #4A5A78">Electronics stores</span></div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<div style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<section style="background: #FFFFFF; border: 1px solid #D6E0F0; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-family: 'IBM Plex Sans', sans-serif; font-weight: 600; font-size: 18px; color: #0A1F44">Executive summary</h2>
+<p style="margin: 0; font-size: 15px; line-height: 1.7">An established consumer electronics accessories retailer with complete policy pages and a clear product range. The catalogue spans two card categories, so the MCC should be confirmed before payments are enabled. Six checks could not be assessed because their data sources are not connected.</p>
+</section>
+<section style="background: #FFFFFF; border: 1px solid #D6E0F0; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-family: 'IBM Plex Sans', sans-serif; font-weight: 600; font-size: 18px; color: #0A1F44">Key signals</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<div style="display: flex; gap: 10px; align-items: flex-start; background: #FEF8EC; border-radius: 8px; padding: 12px; font-size: 14px; line-height: 1.5; color: #33415C"><b style="color: #8A5A0E; font-size: 12px; min-width: 64px">Caution</b>Products span electronics and lifestyle categories.</div>
+<div style="display: flex; gap: 10px; align-items: flex-start; background: #EDF7F2; border-radius: 8px; padding: 12px; font-size: 14px; line-height: 1.5; color: #33415C"><b style="color: #17703D; font-size: 12px; min-width: 64px">Pass</b>Terms, privacy, refund and contact pages are present.</div>
+<div style="display: flex; gap: 10px; align-items: flex-start; background: #EDF7F2; border-radius: 8px; padding: 12px; font-size: 14px; line-height: 1.5; color: #33415C"><b style="color: #17703D; font-size: 12px; min-width: 64px">Pass</b>No prohibited or restricted products found.</div>
+<div style="display: flex; gap: 10px; align-items: flex-start; background: #EEF1F6; border-radius: 8px; padding: 12px; font-size: 14px; line-height: 1.5; color: #33415C"><b style="color: #4A5A78; font-size: 12px; min-width: 64px">Gap</b>Reviews, traffic and news were not assessed.</div>
+</div>
+</section>
+<section style="background: #FFFFFF; border: 1px solid #D6E0F0; border-radius: 14px; overflow-x: auto">
+<div style="min-width: 620px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; padding: 20px 24px 12px"><h2 style="margin: 0; font-family: 'IBM Plex Sans', sans-serif; font-weight: 600; font-size: 18px; color: #0A1F44">Website checks</h2><span style="font-size: 13px; color: #4A5A78">8 checks · public signals and additional below</span></div>
+<div style="display: grid; grid-template-columns: 200px 130px 1fr; background: #F5F7FB; border-top: 1px solid #E6EBF3; border-bottom: 1px solid #E6EBF3">
+<span style="padding: 10px 24px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #4A5A78">Check</span>
+<span style="padding: 10px 12px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #4A5A78">Status</span>
+<span style="padding: 10px 24px 10px 12px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #4A5A78">Finding</span>
+</div>
+<sc-for list="{{checks}}" as="c" hint-placeholder-count="5">
+<div style="display: grid; grid-template-columns: 200px 130px 1fr; border-bottom: 1px solid #E6EBF3; align-items: start">
+<span style="padding: 14px 24px; font-size: 14px; font-weight: 500; color: #0A1F44">{{c.label}}</span>
+<span style="padding: 12px"><span style="display: inline-block; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 6px; background: {{c.bg}}; color: {{c.fg}}; border: 1px solid {{c.bd}}">{{c.status}}</span></span>
+<span style="padding: 14px 24px 14px 12px; font-size: 14px; line-height: 1.55">{{c.finding}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+<section style="background: #FFFFFF; border: 1px solid #D6E0F0; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-family: 'IBM Plex Sans', sans-serif; font-weight: 600; font-size: 18px; color: #0A1F44">Conditions for onboarding</h2>
+<ol style="margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.8">
+<li>Confirm the primary MCC with the merchant before enabling payments.</li>
+<li>Review again once reviews and negative-news sources are connected.</li>
+</ol>
+</section>
+</div>
+
+<aside style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<section style="background: #FFFFFF; border: 1px solid #D6E0F0; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: 'IBM Plex Sans', sans-serif; font-weight: 600; font-size: 18px; color: #0A1F44">Record decision</h2>
+<span style="font-size: 13px; color: #4A5A78; line-height: 1.5">Managers record the final decision. It is added to the audit trail.</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<button type="button" style="min-height: 44px; border-radius: 8px; border: 1px solid #BFE3CD; background: #EDF7F2; color: #17703D; font-family: Inter, sans-serif; font-size: 14px; font-weight: 600; cursor: pointer">Approve</button>
+<button type="button" style="min-height: 44px; border-radius: 8px; border: 1px solid #D6E0F0; background: #FFFFFF; color: #0A1F44; font-family: Inter, sans-serif; font-size: 13px; font-weight: 600; cursor: pointer">With conditions</button>
+<button type="button" style="min-height: 44px; border-radius: 8px; border: 1px solid #F3D9A4; background: #FEF8EC; color: #8A5A0E; font-family: Inter, sans-serif; font-size: 14px; font-weight: 600; cursor: pointer">Escalate</button>
+<button type="button" style="min-height: 44px; border-radius: 8px; border: 1px solid #EBC0BE; background: #FDF1F1; color: #A33D39; font-family: Inter, sans-serif; font-size: 14px; font-weight: 600; cursor: pointer">Decline</button>
+</div>
+<label for="note" style="font-size: 13px; font-weight: 500; color: #0A1F44">Note</label>
+<textarea id="note" rows="3" placeholder="Reason for the decision" style="border: 1px solid #D6E0F0; border-radius: 8px; padding: 10px 12px; font-family: Inter, sans-serif; font-size: 14px; color: #0A1F44; resize: vertical"></textarea>
+<button type="button" style="min-height: 44px; border: 0; border-radius: 8px; background: #004AAD; color: #FFFFFF; font-family: Inter, sans-serif; font-size: 15px; font-weight: 600; cursor: pointer">Save decision</button>
+</section>
+<section style="background: #FFFFFF; border: 1px solid #D6E0F0; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-family: 'IBM Plex Sans', sans-serif; font-weight: 600; font-size: 18px; color: #0A1F44">Decision history</h2>
+<div style="display: flex; flex-direction: column; gap: 4px; border-left: 2px solid #D6E0F0; padding-left: 14px">
+<b style="font-size: 14px; color: #0A1F44">Escalated by Dev Analyst</b>
+<span style="font-size: 13px; color: #4A5A78">03 Dec 2026, 10:51</span>
+<span style="font-size: 14px; line-height: 1.5">MCC unclear; needs manager review.</span>
+</div>
+</section>
+<section style="background: #FFFFFF; border: 1px solid #D6E0F0; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-family: 'IBM Plex Sans', sans-serif; font-weight: 600; font-size: 18px; color: #0A1F44">Review notes</h2>
+<span style="font-size: 14px; color: #4A5A78">No notes yet.</span>
+</section>
+</aside>
+</div>
+</main>
+<footer style="border-top: 1px solid #D6E0F0; background: #FFFFFF">
+<div style="max-width: 1200px; margin: 0 auto; padding: 18px 24px; display: flex; justify-content: space-between; font-size: 13px; color: #4A5A78"><span>MDD · Merchant Due Diligence</span><span>© 2026</span></div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1760}}'>
+class Component extends DCLogic {
+renderVals() {
+const S = {
+Pass: ['#EDF7F2', '#17703D', '#BFE3CD'],
+Caution: ['#FEF8EC', '#8A5A0E', '#F3D9A4'],
+Fail: ['#FDF1F1', '#A33D39', '#EBC0BE'],
+'Not assessed': ['#EEF1F6', '#4A5A78', '#D6E0F0']
+};
+const c = (label, status, finding) => ({ label, status, finding, bg: S[status][0], fg: S[status][1], bd: S[status][2] });
+return { checks: [
+c('Redirects', 'Pass', 'Resolves directly to the merchant domain with no unexpected hops.'),
+c('Prohibited content', 'Pass', 'No products restricted under PECA 2019, COTPA 2003 or RBI guidelines.'),
+c('Card-category fit (MCC)', 'Caution', 'Range spans electronics and lifestyle goods; confirm the primary MCC.'),
+c('Mandatory disclosures', 'Pass', 'Terms, privacy, refund and contact pages found.'),
+c('Regulatory licences', 'Not assessed', 'No licence is required for this category, so the check was skipped.')
+] };
+}
+}
+</script>
+</body>
+</html>
